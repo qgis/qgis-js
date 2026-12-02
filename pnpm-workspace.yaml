@@ -19,10 +19,10 @@ overrides:
   # the override's range, ignoring the narrower range individual package.json
   # files declare). Bump only after verifying a real `pnpm run build` passes.
   typescript: "5.9.3"
-  # keep in sync with engines.node's major (currently 24) -- @types/node
+  # keep in sync with engines.node's major (currently 26) -- @types/node
   # ahead of the pinned runtime lets type-checking pass code that uses
   # APIs that don't exist at runtime. Bump together with engines.node.
-  "@types/node": "^24"
+  "@types/node": "^26"
 # Resolved same-day by `pnpm update --latest` and briefly failed
 # minimumReleaseAge's 24h verification; see docs/dependency-updates.md. Safe
 # to prune once no longer in the lockfile at this exact version (pnpm does

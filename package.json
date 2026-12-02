@@ -10,7 +10,7 @@
   },
   "packageManager": "pnpm@11.28.2",
   "engines": {
-    "node": "24.21.0",
+    "node": "26.14.0",
     "pnpm": "11.28.2",
     "emsdk": "6.0.10",
     "vcpkg": "2026.07.29",
@@ -42,7 +42,7 @@
     "@microsoft/api-documenter": "7.30.17",
     "@microsoft/api-extractor": "7.59.3",
     "@rushstack/ts-command-line": "5.3.16",
-    "@types/node": "^24.13.3",
+    "@types/node": "^26.6.11",
     "clang-format": "1.8.0",
     "pnpm": "11.28.2",
     "prettier": "3.9.9",

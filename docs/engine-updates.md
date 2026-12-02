@@ -21,9 +21,9 @@ not listed in `engines` but change with the baseline).
 
 Major version bumps are **deliberately not automated**. The `track` field in
 `build/update/engines.json` constrains automation to in-track updates; bumping
-the track is a manual, reviewed decision. As of the 2026-06 upgrade the tracks
-are **node 24**, **pnpm 11**, **emsdk 5**, **vcpkg** (rolling baseline); the next
-majors (pnpm 12, Emscripten 6, Node 26, …) stay manual. `qgis` has **no track**
+the track is a manual, reviewed decision. The current tracks are **node 26**,
+**pnpm 11**, **emsdk 6**, **vcpkg** (rolling baseline); the next majors (pnpm 12,
+Emscripten 7, Node 28, …) stay manual. `qgis` has **no track**
 — it follows the latest `final-X_Y_Z` release tag (see
 [insights](#qgis-release-tags-never-a-downgrade)).
 
@@ -86,6 +86,10 @@ in-track 10.x→10.y bump needs none of this):
   `pnpm-workspace.yaml` — the `pnpm-v10-to-v11` codemod handles it.
 - **corepack signature keys**: an old bundled corepack cannot verify a newer
   pnpm and aborts — set `COREPACK_INTEGRITY_KEYS=0` or update corepack.
+- **corepack is no longer bundled with Node 25+**: since the node 26 track, the
+  update workflows `npm install -g corepack` before `corepack enable`, and so
+  should a local Node 26 setup (`build.yml` uses `pnpm/action-setup` and is
+  unaffected).
 - **store v10 → v11** purge: `pnpm install` recreates `node_modules`; set
   `CI=true` (or `confirmModulesPurge=false`) non-interactively. `pnpm <script>`
   first spawns a bare `pnpm` deps-check — pass
@@ -120,7 +124,7 @@ build/update/apply.mjs         performs the multi-file edits for one engine,
 .github/workflows/build.yml            full compile (reused for update PRs)
 ```
 
-Everything is plain Node 24 with built-ins only, so the scripts can also be run
+Everything is plain Node (current `engines.node` major) with built-ins only, so the scripts can also be run
 locally:
 
 ```sh
