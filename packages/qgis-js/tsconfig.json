@@ -1,4 +1,9 @@
 {
   "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // the package also compiles the shared sources in ../../src: TS 6+ defaults
+    // rootDir to this directory (TS 5 inferred the common root of all inputs)
+    "rootDir": "../.."
+  },
   "include": ["src"]
 }

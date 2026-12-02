@@ -6,6 +6,7 @@ This document describes changes between tagged qgis-js versions
   - Updated Node to 26.14.0
   - Updated pnpm to 12.25.1
   - Updated various npm deps (vite to 8.4.0, api-extractor to 7.60.2, ol to 10.11.0, ...)
+  - Updated TypeScript to 6.0.3
 
 ## 4.2.3 (1. October 2026)
 

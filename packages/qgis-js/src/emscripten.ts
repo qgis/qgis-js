@@ -1,4 +1,4 @@
-/// <reference types="emscripten" />
+/// <reference types="emscripten" preserve="true" />
 
 /**
  * Extension of a EmscriptenModule that adds additional properties

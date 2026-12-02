@@ -14,15 +14,18 @@ allowBuilds:
 # Relax only as a deliberate, reviewed decision -- same philosophy as the
 # `track` field in build/update/engines.json for the toolchain engines.
 overrides:
-  # Exact pin, not a range: TS7 breaks unplugin-dts (no JS Compiler API, see
-  # vite-plugin-dts@5.x's dependency on it), and TS 6.0.3 -- initially tried
-  # as "<7" -- breaks differently, inside @microsoft/api-extractor itself
-  # ("Symbol not found for identifier: FS"). 5.9.3 is the only version
-  # actually verified to build clean; a range lets `pnpm update` walk back up
-  # to an unverified version even without --latest (it resolves to the top of
-  # the override's range, ignoring the narrower range individual package.json
-  # files declare). Bump only after verifying a real `pnpm run build` passes.
-  typescript: "5.9.3"
+  # Exact pin, not a range: a range lets `pnpm update` walk up to an
+  # unverified version even without --latest (it resolves to the top of the
+  # override's range, ignoring the narrower ranges in the package.json files).
+  # 6.0.3 is the version @microsoft/api-extractor bundles for its own
+  # analysis; keeping one TypeScript in the graph avoids mixing compilers.
+  # TS 7 is not usable yet: it has no JS Compiler API, which unplugin-dts and
+  # api-extractor need. unplugin-dts can fall back to @typescript/typescript6
+  # for that, but api-extractor (which this override would also force onto 7)
+  # cannot, so it needs a scoped override too -- revisit once api-extractor
+  # supports TS 7. `pnpm update --latest typescript` moves this pin (pnpm
+  # 12.23+); bump only after a real `pnpm run build` passes.
+  typescript: "6.0.3"
   # keep in sync with engines.node's major (currently 26) -- @types/node
   # ahead of the pinned runtime lets type-checking pass code that uses
   # APIs that don't exist at runtime. Bump together with engines.node.
