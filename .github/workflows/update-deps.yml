@@ -61,6 +61,7 @@ jobs:
         env:
           COREPACK_INTEGRITY_KEYS: "0"
         run: |
+          npm install -g corepack
           corepack enable
           PNPM_PIN=$(node -p "require('./package.json').engines.pnpm")
           pnpm update --recursive --latest --lockfile-only --config.minimumReleaseAge=0

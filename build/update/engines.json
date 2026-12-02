@@ -2,7 +2,7 @@
   "$comment": "Declarative config for nightly engine update checks. 'track' constrains updates to a version line (in-place updates only); major bumps are intentionally manual. Bump 'track' here to opt into a new major.",
   "node": {
     "strategy": "node-dist",
-    "track": "24"
+    "track": "26"
   },
   "pnpm": {
     "$comment": "Major pnpm bumps are not just a version edit: pnpm 11 renamed onlyBuiltDependencies -> allowBuilds (pnpm-workspace.yaml) and turns minimumReleaseAge (24h supply-chain delay) on by default, which can reject the lockfile refresh below. See docs/engine-updates.md.",

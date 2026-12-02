@@ -1,5 +1,10 @@
 This document describes changes between tagged qgis-js versions
 
+## 4.4.0 (TBD)
+
+- Dependency updates:
+  - Updated Node to 26.14.0
+
 ## 4.2.3 (1. October 2026)
 
 - Dependency updates:

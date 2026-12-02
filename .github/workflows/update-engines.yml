@@ -71,9 +71,11 @@ jobs:
 
       - name: Refresh lockfile (pnpm only)
         if: steps.filter.outputs.skip == 'false' && steps.check.outputs.needs_update == 'true' && matrix.engine == 'pnpm'
-        # COREPACK_INTEGRITY_KEYS=0: an old bundled corepack can't verify a newer
-        # pnpm. --config.minimumReleaseAge=0: pnpm 11's 24h supply-chain delay is
-        # verify-only and would reject a same-day transitive dep; bypassing it
+        # COREPACK_INTEGRITY_KEYS=0: an older corepack can't verify a newer pnpm
+        # (kept as a safeguard; corepack is now installed fresh from npm, since
+        # Node 25+ no longer bundles it). --config.minimumReleaseAge=0: pnpm
+        # 11's 24h supply-chain delay is verify-only and would reject a
+        # same-day transitive dep; bypassing it
         # here does not change the lockfile content, and the contributor/CI
         # install still enforces the policy. In-track 10.x bumps ignore both.
         # A major track bump (e.g. 10 -> 11) additionally needs the
@@ -82,6 +84,7 @@ jobs:
         env:
           COREPACK_INTEGRITY_KEYS: "0"
         run: |
+          npm install -g corepack
           corepack enable
           pnpm install --lockfile-only --ignore-scripts --config.minimumReleaseAge=0
 
