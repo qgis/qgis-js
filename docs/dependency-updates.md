@@ -119,8 +119,12 @@ to compile.
 
 - **GitHub Actions version pins** (`uses: owner/action@version` in
   `.github/workflows/*.yml`) drift the same way npm deps do and aren't
-  automated by anything here. `pnpm/action-setup@v2` is currently behind
-  (v4 is current) as of this writing.
+  automated by anything here -- bump them by hand (last done 2026-12, all to
+  their then-latest majors). `pnpm/action-setup` in particular has to keep up
+  with pnpm majors: pnpm 12 support only arrived in v6.1.0. Third-party
+  actions are pinned to a release tag where one exists;
+  `pierotofy/set-swap-space` is pinned to a `master` commit SHA, since its only
+  tag (v1.0, 2021) predates a fix the workflow relies on.
 - **vcpkg overlay ports other than `qgis`** (`json-c`, `libspatialindex` in
   `build/vcpkg-ports/`) are independently version-pinned C++ dependencies,
   not npm packages, so `pnpm update` doesn't touch them and they aren't in
