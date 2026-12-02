@@ -8,10 +8,10 @@
   "bugs": {
     "url": "https://github.com/qgis/qgis-js/issues"
   },
-  "packageManager": "pnpm@11.28.2",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": "26.14.0",
-    "pnpm": "11.28.2",
+    "pnpm": "12.25.1",
     "emsdk": "6.0.10",
     "vcpkg": "2026.07.29",
     "qt": "6.11.1",
@@ -44,7 +44,7 @@
     "@rushstack/ts-command-line": "5.3.16",
     "@types/node": "^26.6.11",
     "clang-format": "1.8.0",
-    "pnpm": "11.28.2",
+    "pnpm": "12.25.1",
     "prettier": "3.9.9",
     "pretty-quick": "4.2.2",
     "ts-markdown": "1.3.0",
