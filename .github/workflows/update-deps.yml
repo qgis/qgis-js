@@ -41,7 +41,7 @@ jobs:
         # skip materializing node_modules -- no need to run the emsdk/vcpkg
         # postinstall bootstrap here, the dispatched Build run below installs
         # for real and is what actually validates this.
-        # --config.minimumReleaseAge=0: pnpm 11's 24h supply-chain delay is
+        # --config.minimumReleaseAge=0: pnpm's (11+) 24h supply-chain delay is
         # verify-only and would reject a same-day --latest resolution; the
         # contributor/CI install still enforces the policy for real.
         # pnpm itself is a coordinated engine (engines.pnpm + packageManager +

@@ -85,7 +85,7 @@ way `update` does, so this round-trip is stable.
 
 ## `minimumReleaseAge` and the dispatched build
 
-pnpm 11's `minimumReleaseAge` (24h supply-chain delay) is **verify-only**: the
+pnpm's `minimumReleaseAge` (24h supply-chain delay) is **verify-only**: the
 update step resolves `--latest` regardless of a package's age (with
 `--config.minimumReleaseAge=0`, same as the pnpm-engine-bump case in
 [engine-updates.md](engine-updates.md)), but a plain `pnpm install` afterward

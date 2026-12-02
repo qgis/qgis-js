@@ -5,10 +5,10 @@
     "track": "26"
   },
   "pnpm": {
-    "$comment": "Major pnpm bumps are not just a version edit: pnpm 11 renamed onlyBuiltDependencies -> allowBuilds (pnpm-workspace.yaml) and turns minimumReleaseAge (24h supply-chain delay) on by default, which can reject the lockfile refresh below. See docs/engine-updates.md.",
+    "$comment": "Major pnpm bumps are not just a version edit: pnpm 11 renamed onlyBuiltDependencies -> allowBuilds (pnpm-workspace.yaml) and turns minimumReleaseAge (24h supply-chain delay) on by default, which can reject the lockfile refresh below. pnpm 12 fails on unrecognized pnpm-workspace.yaml settings and stops auto-installing optional peers. See docs/engine-updates.md.",
     "strategy": "npm-dist-tag",
     "package": "pnpm",
-    "track": "11"
+    "track": "12"
   },
   "emsdk": {
     "$comment": "A newer emsdk ships a newer Clang that can fail third-party vcpkg ports built with -Werror (the 5.0.7 bump broke json-c on -Wunused-but-set-global). Such breaks surface only in the full compile and are fixed with an overlay port in build/vcpkg-ports/, not here.",

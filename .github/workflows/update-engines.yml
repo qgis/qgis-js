@@ -71,16 +71,17 @@ jobs:
 
       - name: Refresh lockfile (pnpm only)
         if: steps.filter.outputs.skip == 'false' && steps.check.outputs.needs_update == 'true' && matrix.engine == 'pnpm'
-        # COREPACK_INTEGRITY_KEYS=0: an older corepack can't verify a newer pnpm
-        # (kept as a safeguard; corepack is now installed fresh from npm, since
-        # Node 25+ no longer bundles it). --config.minimumReleaseAge=0: pnpm
-        # 11's 24h supply-chain delay is verify-only and would reject a
-        # same-day transitive dep; bypassing it
+        # corepack is installed from npm because Node 25+ no longer bundles it.
+        # COREPACK_INTEGRITY_KEYS=0: an older corepack can't verify a newer
+        # pnpm (kept as a safeguard, since a fresh corepack has current keys).
+        # --config.minimumReleaseAge=0: pnpm's 24h supply-chain delay is
+        # verify-only and would reject a same-day transitive dep; bypassing it
         # here does not change the lockfile content, and the contributor/CI
-        # install still enforces the policy. In-track 10.x bumps ignore both.
-        # A major track bump (e.g. 10 -> 11) additionally needs the
-        # onlyBuiltDependencies -> allowBuilds migration in pnpm-workspace.yaml
-        # (pnpm-v10-to-v11 codemod) — done in the manual track-bump PR.
+        # install still enforces the policy.
+        # A major track bump can need more than this refresh (pnpm 11:
+        # onlyBuiltDependencies -> allowBuilds; pnpm 12: unknown
+        # pnpm-workspace.yaml settings fail) — see docs/engine-updates.md;
+        # that is done in the manual track-bump PR.
         env:
           COREPACK_INTEGRITY_KEYS: "0"
         run: |

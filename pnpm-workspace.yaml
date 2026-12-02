@@ -5,6 +5,11 @@ packages:
 linkWorkspacePackages: true
 allowBuilds:
   esbuild: true
+  # pnpm 12's npm package links its native binary (from the matching
+  # @pnpm/exe.* optional dependency) in a pre/postinstall script; when blocked,
+  # the devDependency copy (e.g. `npx pnpm` from the README) falls back to
+  # running through Node.js and warns about it on every call
+  pnpm: true
 # Ceilings for `pnpm update --latest` (nightly and local): both have bitten
 # this repo twice via a routine --latest run, see docs/dependency-updates.md.
 # Relax only as a deliberate, reviewed decision -- same philosophy as the

@@ -22,7 +22,7 @@ not listed in `engines` but change with the baseline).
 Major version bumps are **deliberately not automated**. The `track` field in
 `build/update/engines.json` constrains automation to in-track updates; bumping
 the track is a manual, reviewed decision. The current tracks are **node 26**,
-**pnpm 11**, **emsdk 6**, **vcpkg** (rolling baseline); the next majors (pnpm 12,
+**pnpm 12**, **emsdk 6**, **vcpkg** (rolling baseline); the next majors (pnpm 13,
 Emscripten 7, Node 28, …) stay manual. `qgis` has **no track**
 — it follows the latest `final-X_Y_Z` release tag (see
 [insights](#qgis-release-tags-never-a-downgrade)).
@@ -94,6 +94,33 @@ in-track 10.x→10.y bump needs none of this):
   `CI=true` (or `confirmModulesPurge=false`) non-interactively. `pnpm <script>`
   first spawns a bare `pnpm` deps-check — pass
   `--config.verifyDepsBeforeRun=false` when pnpm is only on PATH via corepack.
+
+pnpm 12 (2026-12, 11.28.2 → 12.25.1) was a smoother bump. It needed no config
+migration, but it changes things worth knowing:
+
+- **Unknown `pnpm-workspace.yaml` settings fail the command**
+  (`ERR_PNPM_UNRECOGNIZED_WORKSPACE_SETTINGS`) whenever the running pnpm
+  satisfies the pinned `packageManager`. pnpm 11 silently ignored them. All
+  current settings (`allowBuilds`, `overrides`, `minimumReleaseAgeExclude`,
+  `verifyDepsBeforeRun`) are recognized; a typo in a new one now breaks
+  every install instead of quietly doing nothing.
+- **Optional peer dependencies are no longer auto-installed.** pnpm 11 pulled
+  in `esbuild` (vite's optional peer) and `rollup` (unplugin-dts's) even
+  though nothing here uses them directly; pnpm 12 drops both from the
+  lockfile. Vite 8 bundles with rolldown, so the build is unaffected.
+  `allowBuilds.esbuild` is kept for when something depends on esbuild for
+  real again.
+- **pnpm's own npm package now has an install script** that links its
+  native binary from the matching `@pnpm/exe.*` optional dependency.
+  `allowBuilds` has to allow `pnpm`; otherwise the `devDependencies.pnpm`
+  copy (what the README's `npx pnpm install` runs) falls back to running
+  through Node.js and warns on every call.
+- **The lockfile gains a leading YAML document** (`packageManagerDependencies`)
+  that records pnpm itself, with integrity hashes for its native
+  `@pnpm/exe.*` binaries (pnpm 12 ships a native CLI).
+- `--frozen-lockfile false` is gone (use `--no-frozen-lockfile`); nothing
+  here used it.
+- `pnpm/action-setup` needs v6.1.0+ for pnpm 12.
 
 ### emsdk bumps can break vcpkg ports
 

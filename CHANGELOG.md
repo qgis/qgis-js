@@ -4,6 +4,7 @@ This document describes changes between tagged qgis-js versions
 
 - Dependency updates:
   - Updated Node to 26.14.0
+  - Updated pnpm to 12.25.1
 
 ## 4.2.3 (1. October 2026)
 
