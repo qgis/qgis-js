@@ -23,13 +23,13 @@
   },
   "dependencies": {
     "@types/emscripten": "1.41.6",
-    "browser-fs-access": "0.38.0",
+    "browser-fs-access": "0.39.0",
     "qgis-js": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "typescript": "5.9.3",
-    "vite": "8.3.2",
-    "vite-plugin-dts": "5.1.1"
+    "vite": "8.4.0",
+    "vite-plugin-dts": "5.1.2"
   }
 }
