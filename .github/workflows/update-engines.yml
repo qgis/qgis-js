@@ -48,14 +48,14 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.filter.outputs.skip == 'false'
         # submodules are NOT checked out here; apply.mjs shallow-inits the
         # affected submodule itself when needed (emsdk / vcpkg)
 
       - name: Setup node from package.json
         if: steps.filter.outputs.skip == 'false'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: "package.json"
 
@@ -88,7 +88,7 @@ jobs:
       - name: Create / update pull request
         if: steps.filter.outputs.skip == 'false' && steps.check.outputs.needs_update == 'true'
         id: pr
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           # IMPORTANT: use a PAT / GitHub App token so the Build workflow can
           # run on the PR. PRs created with the default GITHUB_TOKEN do not
