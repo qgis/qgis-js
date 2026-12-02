@@ -41,30 +41,31 @@ jobs:
         # skip materializing node_modules -- no need to run the emsdk/vcpkg
         # postinstall bootstrap here, the dispatched Build run below installs
         # for real and is what actually validates this.
-        # --config.minimumReleaseAge=0: pnpm's (11+) 24h supply-chain delay is
-        # verify-only and would reject a same-day --latest resolution; the
-        # contributor/CI install still enforces the policy for real.
+        # No minimumReleaseAge bypass: since pnpm 12, --latest resolves only
+        # versions at least 24h old, so the lockfile passes the policy that
+        # the dispatched build's `pnpm install` enforces.
         # pnpm itself is a coordinated engine (engines.pnpm + packageManager +
         # devDependencies.pnpm move together under build/update/apply.mjs's
         # own track-gated pnpm case, see engines.json) -- restore
         # devDependencies.pnpm below in case --latest bumped it, so this
         # workflow can't drift it out of sync with the engine track (engines
         # and packageManager aren't ordinary dependency-map entries, so
-        # `pnpm update` doesn't touch those two regardless).
+        # `pnpm update` doesn't touch those two regardless). pnpm 12 leaves
+        # devDependencies.pnpm alone too; the reset is kept as a safety net.
         # restore-example-pins.mjs: docs/examples/* intentionally pin
         # qgis-js/@qgis-js/ol to a real npm version (not workspace:*) so they
-        # install standalone on StackBlitz; `pnpm update -r` "helpfully"
-        # rewrites that back to workspace:* on every run, see
+        # install standalone on StackBlitz. pnpm 11's `pnpm update -r`
+        # rewrote those to workspace:* on every run; pnpm 12 no longer does,
+        # so the script is a no-op safety net now, see
         # docs/dependency-updates.md. The final plain `pnpm install` (NOT
-        # update) reconciles the lockfile against both restores -- install
-        # doesn't re-trigger either rewrite the way update does.
+        # update) reconciles the lockfile against any restore.
         env:
           COREPACK_INTEGRITY_KEYS: "0"
         run: |
           npm install -g corepack
           corepack enable
           PNPM_PIN=$(node -p "require('./package.json').engines.pnpm")
-          pnpm update --recursive --latest --lockfile-only --config.minimumReleaseAge=0
+          pnpm update --recursive --latest --lockfile-only
           node build/update/restore-example-pins.mjs
           node -e "
             const fs = require('fs');
@@ -75,7 +76,7 @@ jobs:
               console.log('restored devDependencies.pnpm to the engine-tracked $PNPM_PIN');
             }
           "
-          pnpm install --lockfile-only --config.minimumReleaseAge=0
+          pnpm install --lockfile-only
 
       - name: Check for changes
         id: diff

@@ -101,9 +101,12 @@ migration, but it changes things worth knowing:
 - **Unknown `pnpm-workspace.yaml` settings fail the command**
   (`ERR_PNPM_UNRECOGNIZED_WORKSPACE_SETTINGS`) whenever the running pnpm
   satisfies the pinned `packageManager`. pnpm 11 silently ignored them. All
-  current settings (`allowBuilds`, `overrides`, `minimumReleaseAgeExclude`,
-  `verifyDepsBeforeRun`) are recognized; a typo in a new one now breaks
-  every install instead of quietly doing nothing.
+  current settings (`allowBuilds`, `overrides`, …) are recognized; a typo in
+  a new one now breaks every install instead of quietly doing nothing.
+- **`minimumReleaseAge` now also applies during resolution**, not only when
+  verifying the lockfile: `pnpm update --latest` skips versions under 24h
+  old. The npm dependency update no longer needs a bypass, see
+  [dependency-updates.md](dependency-updates.md).
 - **Optional peer dependencies are no longer auto-installed.** pnpm 11 pulled
   in `esbuild` (vite's optional peer) and `rollup` (unplugin-dts's) even
   though nothing here uses them directly; pnpm 12 drops both from the

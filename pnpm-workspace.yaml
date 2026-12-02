@@ -4,7 +4,6 @@ packages:
   - docs/examples/*
 linkWorkspacePackages: true
 allowBuilds:
-  esbuild: true
   # pnpm 12's npm package links its native binary (from the matching
   # @pnpm/exe.* optional dependency) in a pre/postinstall script; when blocked,
   # the devDependency copy (e.g. `npx pnpm` from the README) falls back to
@@ -28,18 +27,3 @@ overrides:
   # ahead of the pinned runtime lets type-checking pass code that uses
   # APIs that don't exist at runtime. Bump together with engines.node.
   "@types/node": "^26"
-# Resolved same-day by `pnpm update --latest` and briefly failed
-# minimumReleaseAge's 24h verification; see docs/dependency-updates.md. Safe
-# to prune once no longer in the lockfile at this exact version (pnpm does
-# this automatically).
-minimumReleaseAgeExclude:
-  - vite@8.3.2 # 2026-10-01 npm dependency update
-# Default ("install"): `pnpm run <script>` auto-runs an implicit `pnpm
-# install` first if node_modules looks out of sync with the lockfile -- that
-# implicit install doesn't carry --config.minimumReleaseAge=0, so running
-# `pnpm run update` (package.json's "update" script, which deliberately
-# resolves same-day releases) failed before the script's own body ever ran.
-# "warn" lets the script start regardless; it still calls `pnpm
-# update`/`install` explicitly itself, so this doesn't remove verification,
-# just the redundant pre-check for this one case.
-verifyDepsBeforeRun: warn

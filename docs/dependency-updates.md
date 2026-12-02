@@ -9,10 +9,7 @@ what `build/update/check.mjs`/`apply.mjs` exist for. Ordinary npm
 dependencies don't have that problem: pnpm already understands the whole
 10-package workspace (root, `packages/*`, `sites/*`, `docs/examples/*`)
 natively, so this workflow is just `pnpm update --recursive --latest` plus
-the same PR/build-dispatch shape the engine updates use -- with one
-follow-up fixup for the examples, see
-[linkWorkspacePackages vs. the examples](#linkworkspacepackages-vs-the-examples)
-below.
+the same PR/build-dispatch shape the engine updates use.
 
 ## Flow
 
@@ -64,45 +61,40 @@ normal monorepo development, as long as the declared version is satisfied by
 the local package's own `version` -- that's the whole point of using a real
 version instead of the workspace protocol here.
 
-The catch: once pnpm recognizes a declared range as satisfied by a workspace
-sibling, `pnpm update -r` rewrites it back to `workspace:*` on _any_ run --
-even a plain `pnpm update -r` with no `--latest`, confirmed by reproducing it
-in isolation. There's no flag to keep `linkWorkspacePackages`'s local-linking
-behavior while opting out of this rewrite.
+Under pnpm 11 this had a catch: once pnpm recognized a declared range as
+satisfied by a workspace sibling, `pnpm update -r` rewrote it to
+`workspace:*` on _any_ run, with no flag to opt out.
+`build/update/restore-example-pins.mjs` therefore runs after the update and
+rewrites `workspace:*` back to the real version for just
+`qgis-js`/`@qgis-js/ol` in the examples, reading the version from
+`packages/qgis-js` / `packages/qgis-js-ol`'s own `package.json`. A final
+plain `pnpm install` (**not** `update`, which would rewrite again) reconciles
+`pnpm-lock.yaml` against the restored text. (Excluding `docs/examples/*` from
+the update instead would have stopped their own `devDependencies` from being
+bumped.)
 
-Excluding `docs/examples/*` from `pnpm update`'s scope entirely was the first
-fix tried here, but that also stops their own `devDependencies` (vite,
-playwright, …) from ever getting the automated bump -- too broad a tradeoff
-for what's really a narrow problem. Instead, `build/update/restore-example-pins.mjs`
-runs after `pnpm update --latest` (full 10-package scope) and rewrites
-`workspace:*` back to the real version for just `qgis-js`/`@qgis-js/ol` in
-the examples, reading the correct version straight from `packages/qgis-js`'s
-/ `packages/qgis-js-ol`'s own `package.json` rather than needing to snapshot
-anything beforehand. A final plain `pnpm install` (**not** `update`)
-reconciles `pnpm-lock.yaml` against the restored text -- confirmed by testing
-directly that `install` does **not** re-trigger the workspace: rewrite the
-way `update` does, so this round-trip is stable.
+**pnpm 12 no longer rewrites these pins** (checked 2026-12, with and without
+`--latest`): the examples keep `"4.2.3"` and stay linked to the local
+packages. The script is kept as a no-op safety net, so a regression shows up
+as a restore in the workflow log rather than as broken StackBlitz examples.
 
 ## `minimumReleaseAge` and the dispatched build
 
-pnpm's `minimumReleaseAge` (24h supply-chain delay) is **verify-only**: the
-update step resolves `--latest` regardless of a package's age (with
-`--config.minimumReleaseAge=0`, same as the pnpm-engine-bump case in
-[engine-updates.md](engine-updates.md)), but a plain `pnpm install` afterward
-re-enforces the policy and rejects any resolved entry published within the
-last 24h. Because `pnpm update -r --latest` walks the full transitive graph
-of the workspace nightly, _some_ freshly-published entry is likely
-on any given night — this isn't a one-off like the pnpm engine bump, it's the
-common case. Left unhandled, `build.yml`'s `pnpm install` step would fail
-almost every night on `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`, not because
-anything is actually wrong.
+pnpm's `minimumReleaseAge` (24h supply-chain delay) is enforced everywhere,
+`update/npm-deps` included. Under pnpm 11 it was **verify-only**: `pnpm update
+--latest` resolved same-day releases anyway, and the following `pnpm install`
+rejected them (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`). Because the nightly
+update walks the whole transitive graph, that was the common case rather than
+an exception, so the update ran with `--config.minimumReleaseAge=0` and
+`build.yml` bypassed the policy for the `update/npm-deps` branch.
 
-`build.yml` therefore only bypasses the policy (`--config.minimumReleaseAge=0`)
-when installing on the `update/npm-deps` branch specifically — every other
-ref (`main`, `update/<engine>`, manual dispatch) keeps it enforced. This is a
-narrow, deliberate carve-out, not a global weakening: the policy still
-protects against installing a just-published (and potentially compromised)
-package everywhere else in CI.
+**pnpm 12 applies the policy during resolution:** `--latest` only picks
+versions that are at least 24h old (e.g. vite 8.4.0 while 8.4.1 was a day
+old), so the resulting lockfile passes verification. The bypass and the
+`build.yml` carve-out are gone; a release that is too new is simply picked
+up by a later nightly run. The one remaining bypass is the pnpm engine bump's
+lockfile refresh in `update-engines.yml`, which records the freshly chosen
+pnpm version itself.
 
 ## Why `--lockfile-only` in the workflow step
 
