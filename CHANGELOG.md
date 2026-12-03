@@ -4,6 +4,7 @@ This document describes changes between tagged qgis-js versions
 
 - Dependency updates:
   - Updated to QGIS 4.4.0
+  - Updated vcpkg to 2026.10.16 (Qt 6.11.2, GEOS 3.15.0, PROJ 9.9.0)
   - Updated Node to 26.14.0
   - Updated pnpm to 12.25.1
   - Updated various npm deps (vite to 8.4.0, api-extractor to 7.60.2, ol to 10.11.0, ...)
