@@ -22,5 +22,6 @@ EMSCRIPTEN_BINDINGS(QgsRectangle) {
     .property("yMaximum", &QgsRectangle::yMaximum, &QgsRectangle::setYMaximum)
     .function("scale", &QgsRectangle_scale)
     .function("move", &QgsRectangle_move)
-    .function("center", &QgsRectangle::center);
+    .function("center", &QgsRectangle::center)
+    .function("isEmpty", &QgsRectangle::isEmpty);
 }
