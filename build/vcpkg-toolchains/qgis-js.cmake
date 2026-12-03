@@ -35,3 +35,8 @@ endif()
 set(QGIS_JS_FLAGS "-pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm")
 set(CMAKE_C_FLAGS_INIT   "${CMAKE_C_FLAGS_INIT} ${QGIS_JS_FLAGS}")
 set(CMAKE_CXX_FLAGS_INIT "${CMAKE_CXX_FLAGS_INIT} ${QGIS_JS_FLAGS}")
+
+# libc++ 23 (Emscripten 7) no longer includes many headers transitively, which breaks
+# ports that rely on it (e.g. GEOS 3.15.0, fixed in 3.15.1, libgeos/geos#1562). Restores
+# them for C++ <= 20 until the ports have caught up
+set(CMAKE_CXX_FLAGS_INIT "${CMAKE_CXX_FLAGS_INIT} -D_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23")

@@ -45,8 +45,8 @@ const BUNDLER_IGNORE_COMMENTS = ["@vite-ignore", "webpackIgnore"];
  * A Vite plugin that fails the build if the emitted JavaScript would violate a strict CSP.
  *
  * It asserts that
- *  - no emitted script uses eval()/new Function() (which requires DYNAMIC_EXECUTION=0 and
- *    EMBIND_AOT for the Emscripten runtime, see CMakeLists.txt)
+ *  - no emitted script uses eval()/new Function() (which requires DYNAMIC_EXECUTION=0 for
+ *    the Emscripten runtime, see CMakeLists.txt)
  *  - the dynamic import of the runtime keeps its magic comments, because they are what
  *    stops a downstream bundler from processing it (they have to survive minification)
  *

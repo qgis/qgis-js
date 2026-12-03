@@ -52,13 +52,7 @@ export abstract class Project {
   ensureDirectories() {
     // create directories in the runtime FS (if not already existing)
     for (const directory of this.getDirectoriesToCreate()) {
-      const dirToCreate = PROJECTS_UPLOAD_DIR + "/" + directory;
-      // @ts-ignore (FS by @types/emscripten is missing the analyzePath method...)
-      const node = this.FS.analyzePath(dirToCreate, false);
-      // @ts-ignore
-      if (!node || !node.exists) {
-        this.FS.mkdir(dirToCreate);
-      }
+      this.FS.mkdirTree(PROJECTS_UPLOAD_DIR + "/" + directory);
     }
   }
 
