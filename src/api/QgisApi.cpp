@@ -2,6 +2,8 @@
 #include <optional>
 #include <string>
 
+#include <qgscoordinatetransform.h>
+#include <qgsexception.h>
 #include <qgsexpressioncontextutils.h>
 #include <qgslayerdefinition.h>
 #include <qgslayertree.h>
@@ -11,6 +13,8 @@
 #include <qgsmaprenderersequentialjob.h>
 #include <qgsmapsettings.h>
 #include <qgsproject.h>
+#include <qgsprojectviewsettings.h>
+#include <qgsreferencedgeometry.h>
 #include <qgstiles.h>
 
 #include <QImage>
@@ -97,6 +101,21 @@ QgsRectangle QgisApi_fullExtent(std::optional<emscripten::val> layerIds) {
   mapSettings.setDestinationCrs(QgsProject::instance()->crs());
   mapSettings.setLayers(resolveLayers(layerIds));
   return mapSettings.fullExtent();
+}
+
+emscripten::val QgisApi_defaultViewExtent() {
+  const QgsProject *project = QgsProject::instance();
+  const QgsReferencedRectangle extent = project->viewSettings()->defaultViewExtent();
+  if (extent.isEmpty()) return emscripten::val::null();
+  QgsCoordinateTransform transform(extent.crs(), project->crs(), project->transformContext());
+  transform.setBallparkTransformsAreAppropriate(true);
+  try {
+    const QgsRectangle result = transform.transformBoundingBox(extent);
+    if (result.isEmpty()) return emscripten::val::null();
+    return emscripten::val(result);
+  } catch (const QgsCsException &) {
+    return emscripten::val::null();
+  }
 }
 
 std::string QgisApi_srid() {
@@ -444,6 +463,7 @@ EMSCRIPTEN_BINDINGS(QgisApi) {
     .field("errorMessage", &LayerDefinitionResult::errorMessage);
   emscripten::function("loadProject", &QgisApi_loadProject);
   emscripten::function("fullExtent", &QgisApi_fullExtent);
+  emscripten::function("defaultViewExtent", &QgisApi_defaultViewExtent);
   emscripten::function("srid", &QgisApi_srid);
   emscripten::function("renderImage", &QgisApi_renderImage);
   emscripten::function("renderXYZTile", &QgisApi_renderXYZTile);
