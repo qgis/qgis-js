@@ -14,6 +14,7 @@
 #include <qgstiles.h>
 
 #include <QImage>
+#include <QPointer>
 #include <QString>
 #include <QtConcurrent/QtConcurrent>
 
@@ -46,6 +47,8 @@
 #include "../model/QgsRegularPolygon.hpp"
 #include "../model/QgsTriangle.hpp"
 #include "../model/QgsWkbTypes.hpp"
+
+#include "QgisEventLoop.hpp"
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -80,14 +83,13 @@ QList<QgsMapLayer *> resolveLayers(std::optional<emscripten::val> layerIds) {
   return result;
 }
 
-bool QgisApi_loadProject(std::string filename) {
-  Qgis::ProjectReadFlags readFlags =
-    Qgis::ProjectReadFlag::ForceReadOnlyLayers | Qgis::ProjectReadFlag::TrustLayerMetadata;
-
-  bool res = QgsProject::instance()->read(QString::fromStdString(filename), readFlags);
-  if (!res) return false;
-
-  return true;
+emscripten::val QgisApi_loadProject(std::string filename) {
+  return QgisEventLoop::run([filename] {
+    Qgis::ProjectReadFlags readFlags =
+      Qgis::ProjectReadFlag::ForceReadOnlyLayers | Qgis::ProjectReadFlag::TrustLayerMetadata;
+    return emscripten::val(
+      QgsProject::instance()->read(QString::fromStdString(filename), readFlags));
+  });
 }
 
 QgsRectangle QgisApi_fullExtent(std::optional<emscripten::val> layerIds) {
@@ -185,7 +187,6 @@ void QgisApi_renderImage(
 
   mapSettings.setFlag(Qgis::MapSettingsFlag::UseRenderingOptimization, true);
   mapSettings.setFlag(Qgis::MapSettingsFlag::ForceRasterMasks, true);
-  mapSettings.setFlag(Qgis::MapSettingsFlag::RenderPreviewJob, true);
 
   mapSettings.setRendererUsage(Qgis::RendererUsage::View);
   // END optimizations
@@ -237,7 +238,6 @@ QgsMapRendererParallelJob *QgisApi_renderJob(
 
   mapSettings.setFlag(Qgis::MapSettingsFlag::UseRenderingOptimization, true);
   mapSettings.setFlag(Qgis::MapSettingsFlag::ForceRasterMasks, true);
-  mapSettings.setFlag(Qgis::MapSettingsFlag::RenderPreviewJob, true);
   mapSettings.setFlag(Qgis::MapSettingsFlag::RenderPartialOutput, true);
 
   mapSettings.setRendererUsage(Qgis::RendererUsage::View);
@@ -421,16 +421,21 @@ void QgisApi_clearProject() {
   QgsProject::instance()->clear();
 }
 
-LayerDefinitionResult
+emscripten::val
 QgisApi_loadLayerDefinition(std::string path, std::optional<LayerTreeGroup> targetGroup) {
-  QString errorMessage;
-  QgsLayerTreeGroup *group = QgsProject::instance()->layerTreeRoot();
+  QPointer<QgsLayerTreeGroup> group = QgsProject::instance()->layerTreeRoot();
   if (targetGroup.has_value() && targetGroup->isValid()) {
     group = static_cast<QgsLayerTreeGroup *>(targetGroup->nativeNode());
   }
-  bool ok = QgsLayerDefinition::loadLayerDefinition(
-    QString::fromStdString(path), QgsProject::instance(), group, errorMessage);
-  return {ok, errorMessage.toStdString()};
+  return QgisEventLoop::run([path, group] {
+    if (!group) {
+      return emscripten::val(LayerDefinitionResult{false, "The target group no longer exists"});
+    }
+    QString errorMessage;
+    bool ok = QgsLayerDefinition::loadLayerDefinition(
+      QString::fromStdString(path), QgsProject::instance(), group, errorMessage);
+    return emscripten::val(LayerDefinitionResult{ok, errorMessage.toStdString()});
+  });
 }
 
 EMSCRIPTEN_BINDINGS(QgisApi) {

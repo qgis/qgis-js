@@ -88,9 +88,9 @@ async function bootRuntime(_eClick: Event) {
 
   const { openProject, loadRemoteProjects, loadGithubProjects } = useProjects(
     FS,
-    (project: string) => {
+    async (project: string) => {
       measureStart("project");
-      API.loadProject(project);
+      await API.loadProject(project);
       measureEnd("project");
 
       const btnFrame = document.querySelector("#frame");

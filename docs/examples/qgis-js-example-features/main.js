@@ -37,7 +37,7 @@ await Promise.all(
     );
   }),
 );
-if (!api.loadProject(`${uploadDir}/${projectFiles[0]}`)) {
+if (!(await api.loadProject(`${uploadDir}/${projectFiles[0]}`))) {
   throw new Error(`loadProject failed for ${projectFiles[0]}`);
 }
 

@@ -35,7 +35,7 @@ export interface QgisRuntime {
  * Returns the thread pool size based on the hardware concurrency of the user's device.
  * The thread pool size is capped between a minium of 4 and a maximum 16 threads.
  *
- * @privateRemarks This needs to be in sync with PTHREAD_POOL_SIZE in CMakeLists.txt
+ * @privateRemarks This needs to be in sync with PTHREAD_POOL_SIZE in CMakeLists.txt (which adds EXTRA_THREAD_POOL_SIZE)
  *
  * @returns The thread pool size of the qgis-js runtime
  */

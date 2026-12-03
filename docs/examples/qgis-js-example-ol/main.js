@@ -29,7 +29,7 @@ for (const file of files) {
 }
 
 // load the uploaded project
-api.loadProject(`${uploadDir}/${files[0]}`);
+await api.loadProject(`${uploadDir}/${files[0]}`);
 
 // create the ol map with the projection from the project
 const projection = new Projection({

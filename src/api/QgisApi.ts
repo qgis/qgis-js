@@ -20,10 +20,14 @@ export interface CommonQgisApi extends QgisModelConstructors {
   /**
    * Loads a QGIS project file.
    *
+   * Loading runs in the Qt event loop, so that layers which fetch data over the network
+   * while loading (e.g. WMS capabilities) can wait for it. Await the result before using
+   * the project.
+   *
    * @param filename - The path to the QGIS project file.
-   * @returns true if the project was loaded successfully, false otherwise.
+   * @returns A promise that resolves to true if the project was loaded successfully, false otherwise.
    */
-  loadProject(filename: string): boolean;
+  loadProject(filename: string): Promise<boolean>;
 
   /**
    * Drops all layers, layouts and variables from the current project,
@@ -46,14 +50,16 @@ export interface CommonQgisApi extends QgisModelConstructors {
   /**
    * Loads a QGIS Layer Definition (.qlr) file into the project.
    *
+   * Like {@link CommonQgisApi.loadProject}, loading runs in the Qt event loop.
+   *
    * @param path - Path to the .qlr file on the virtual filesystem.
    * @param targetGroup - Optional target group to load into. Defaults to the root group.
-   * @returns Result indicating success or failure with an error message.
+   * @returns A promise of the result, indicating success or failure with an error message.
    */
   loadLayerDefinition(
     path: string,
     targetGroup?: QgsLayerTreeGroup,
-  ): LayerDefinitionResult;
+  ): Promise<LayerDefinitionResult>;
 
   /**
    * Returns the full extent of the loaded project.

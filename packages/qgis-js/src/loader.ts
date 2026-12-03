@@ -90,6 +90,15 @@ export async function qgis(
       prefix = prefix.replace(/\/$/, ""); // ensure no trailing slash
     }
 
+    if (typeof WebAssembly === "undefined" || !("Suspending" in WebAssembly)) {
+      reject(
+        new Error(
+          `qgis-js needs WebAssembly JavaScript Promise Integration (JSPI), supported since Chrome/Edge 137, Firefox 153 and Safari 27`,
+        ),
+      );
+      return;
+    }
+
     let qtRuntimeFactory: QtRuntimeFactory | undefined = undefined;
     try {
       const mainScriptPath = `${prefix}/qgis-js.js`;
@@ -108,26 +117,51 @@ export async function qgis(
       canvas = document?.querySelector("#screen") as HTMLDivElement;
     }
 
-    const runtimePromise = createQtAppInstance({
-      locateFile: (path: string) => `${prefix}/` + path,
-      preRun: [
-        function (module: any) {
-          module.qtContainerElements = canvas ? [canvas] : [];
-          module.qtFontDpi = 96;
-          module.qgisJsMaxThreads = threadPoolSize();
-        },
-      ],
-      postRun: [
-        async function () {
-          const runtime = await runtimePromise;
-          resolve({
-            api: getQgisApiProxy(runtime),
-            module: runtime as EmscriptenRuntimeModule,
-            fs: runtime.FS,
-          });
-        },
-      ],
-      ...(config.onStatus ? { setStatus: config.onStatus } : {}),
-    });
+    let runtime: QgisRuntimeModule | undefined = undefined;
+    let ready = false;
+
+    try {
+      runtime = await createQtAppInstance({
+        locateFile: (path: string) => `${prefix}/` + path,
+        noInitialRun: true,
+        preRun: [
+          function (module: any) {
+            module.qtContainerElements = canvas ? [canvas] : [];
+            module.qtFontDpi = 96;
+            module.qgisJsMaxThreads = threadPoolSize();
+            module.qgisJsOnReady = () => {
+              ready = true;
+              resolve({
+                api: getQgisApiProxy(runtime!),
+                module: runtime as EmscriptenRuntimeModule,
+                fs: runtime!.FS,
+              });
+            };
+          },
+        ],
+        ...(config.onStatus ? { setStatus: config.onStatus } : {}),
+      });
+    } catch (error) {
+      reject(
+        new Error(`Unable to instantiate the qgis-js runtime`, {
+          cause: error,
+        }),
+      );
+      return;
+    }
+
+    // main() runs the Qt event loop and only settles when the runtime exits or crashes,
+    // the runtime is ready as soon as main() calls qgisJsOnReady
+    const onExit = (error: Error) => {
+      if (ready) {
+        console.error(error);
+      } else {
+        reject(error);
+      }
+    };
+    Promise.resolve(runtime!.callMain()).then(
+      (code) => onExit(new Error(`qgis-js exited with code ${code}`)),
+      (error) => onExit(new Error(`qgis-js runtime crashed`, { cause: error })),
+    );
   });
 }
