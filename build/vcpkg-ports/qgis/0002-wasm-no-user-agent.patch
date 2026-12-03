@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Michael Schmuki <michael@schmuki.io>
+Date: Thu, 3 Dec 2026 15:07:27 +0100
+Subject: [PATCH 2/2] [wasm] Don't set the User-Agent header
+
+The browser sets the User-Agent itself. Chrome refuses to set it and logs
+an error per request; Firefox sends it, which makes every request a CORS
+preflight that most servers (e.g. OSM tiles, WMS servers) reject because
+'user-agent' is not in Access-Control-Allow-Headers.
+---
+ src/core/network/qgsnetworkaccessmanager.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/core/network/qgsnetworkaccessmanager.cpp b/src/core/network/qgsnetworkaccessmanager.cpp
+index f738f050c31..31ab6670e61 100644
+--- a/src/core/network/qgsnetworkaccessmanager.cpp
++++ b/src/core/network/qgsnetworkaccessmanager.cpp
+@@ -334,6 +334,9 @@ QNetworkReply *QgsNetworkAccessManager::createRequest( QNetworkAccessManager::Op
+   // copy request so we can modify it
+   QNetworkRequest modifiedRequest( req );
+ 
++#ifndef __EMSCRIPTEN__
++  // on WebAssembly the browser sets the User-Agent: setting it is either refused or, as a header that is
++  // not CORS-safelisted, turns every request into a CORS preflight that most servers reject
+   constexpr QNetworkRequest::Attribute attrSuffix = static_cast< QNetworkRequest::Attribute >( QgsNetworkRequestParameters::AttributeUserAgentSuffix );
+   const QVariant userAgentCustomSuffix = modifiedRequest.attribute( attrSuffix );
+ 
+@@ -348,6 +351,7 @@ QNetworkReply *QgsNetworkAccessManager::createRequest( QNetworkAccessManager::Op
+   }
+ 
+   modifiedRequest.setRawHeader( "User-Agent", userAgent.toLatin1() );
++#endif
+ 
+ #ifndef QT_NO_SSL
+   const bool ishttps = modifiedRequest.url().scheme().compare( "https"_L1, Qt::CaseInsensitive ) == 0;
