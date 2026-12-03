@@ -14,6 +14,8 @@ This document describes changes between tagged qgis-js versions
   - Uses WebAssembly JavaScript Promise Integration (JSPI), so that QGIS can wait for network replies without blocking the browser
   - The servers have to send CORS headers, because qgis-js runs in a cross-origin isolated page
 - Support for remote COG and FlatGeobuf files, read with range requests through GDAL's `/vsicurl/`
+- Added `defaultViewExtent()`, the initial map extent stored in the project, and `QgsRectangle.isEmpty()`
+
 - Breaking changes:
   - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
   - `loadProject()` and `loadLayerDefinition()` return Promises

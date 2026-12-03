@@ -69,6 +69,14 @@ export interface CommonQgisApi extends QgisModelConstructors {
   fullExtent(layerIds?: string[]): QgsRectangle;
 
   /**
+   * Returns the default view extent of the loaded project, the initial map extent
+   * stored in the project file, transformed to the CRS of the project.
+   *
+   * @returns The default view extent, or `null` if the project has none.
+   */
+  defaultViewExtent(): QgsRectangle | null;
+
+  /**
    * Returns the SRID of the loaded project.
    *
    * @returns The SRID of the loaded project.

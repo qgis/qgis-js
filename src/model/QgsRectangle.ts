@@ -14,6 +14,10 @@ export interface QgsRectangle {
   scale(factor: number): void;
   move(dx: number, dy: number): void;
   center(): QgsPointXY;
+  /**
+   * Returns `true` if the rectangle is null or has a zero width or height.
+   */
+  isEmpty(): boolean;
 }
 
 /**
