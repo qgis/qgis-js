@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Michael Schmuki <michael@schmuki.io>
+Date: Thu, 3 Dec 2026 15:07:09 +0100
+Subject: [PATCH 1/2] [wasm] Run QgsBlockingNetworkRequest inline on the main
+ thread
+
+On WebAssembly the browser performs network requests on the main thread.
+A blocking request made from the main thread waited for a downloader
+thread whose request was proxied back to the blocked main thread, which
+froze the page (e.g. ArcGIS REST, COPC, vector tile styles, fonts).
+
+Run the request inline instead: the nested event loop yields to the
+browser (JSPI/Asyncify) until the reply has finished.
+---
+ .../network/qgsblockingnetworkrequest.cpp     | 23 +++++++++++++------
+ 1 file changed, 16 insertions(+), 7 deletions(-)
+
+diff --git a/src/core/network/qgsblockingnetworkrequest.cpp b/src/core/network/qgsblockingnetworkrequest.cpp
+index 2295e1a9c2e..04e351dcaeb 100644
+--- a/src/core/network/qgsblockingnetworkrequest.cpp
++++ b/src/core/network/qgsblockingnetworkrequest.cpp
+@@ -190,15 +190,24 @@ QgsBlockingNetworkRequest::ErrorCode QgsBlockingNetworkRequest::doRequest( Qgis:
+   bool threadFinished = false;
+   bool success = false;
+ 
+-  const bool requestMadeFromMainThread = QThread::currentThread() == QApplication::instance()->thread();
++#ifdef __EMSCRIPTEN__
++  // On WebAssembly the browser performs the request on the main thread, so a main thread blocked
++  // waiting for a downloader thread would deadlock. Instead the request is run inline: the nested
++  // event loop yields to the browser (JSPI/Asyncify) until the reply has finished.
++  const bool useDownloaderThread = false;
++#else
++  const bool useDownloaderThread = QThread::currentThread() == QApplication::instance()->thread();
++#endif
+ 
+   if ( mFeedback )
+     connect( mFeedback, &QgsFeedback::canceled, this, &QgsBlockingNetworkRequest::abort );
+ 
+-  const std::function<void()> downloaderFunction = [this, request, &waitConditionMutex, &authRequestBufferNotEmpty, &threadFinished, &success, requestMadeFromMainThread]() {
++  const std::function<void()> downloaderFunction = [this, request, &waitConditionMutex, &authRequestBufferNotEmpty, &threadFinished, &success, useDownloaderThread]() {
++#ifndef __EMSCRIPTEN__
+     // this function will always be run in worker threads -- either the blocking call is being made in a worker thread,
+     // or the blocking call has been made from the main thread and we've fired up a new thread for this function
+     Q_ASSERT( QThread::currentThread() != QgsApplication::instance()->thread() );
++#endif
+ 
+     QgsNetworkAccessManager::instance( Qt::DirectConnection );
+ 
+@@ -217,7 +226,7 @@ QgsBlockingNetworkRequest::ErrorCode QgsBlockingNetworkRequest::doRequest( Qgis:
+       {
+         QgsMessageLog::logMessage( mErrorMessage, tr( "Network" ) );
+       }
+-      if ( requestMadeFromMainThread )
++      if ( useDownloaderThread )
+         authRequestBufferNotEmpty.wakeAll();
+       success = false;
+     }
+@@ -249,7 +258,7 @@ QgsBlockingNetworkRequest::ErrorCode QgsBlockingNetworkRequest::doRequest( Qgis:
+       QMetaObject::Connection sslErrorsConnection;
+ #endif
+ 
+-      if ( requestMadeFromMainThread )
++      if ( useDownloaderThread )
+       {
+         authRequestConnection = connect( QgsNetworkAccessManager::instance(), &QgsNetworkAccessManager::authRequestOccurred, this, resumeMainThread, Qt::DirectConnection );
+         proxyAuthenticationConnection = connect( QgsNetworkAccessManager::instance(), &QgsNetworkAccessManager::proxyAuthenticationRequired, this, resumeMainThread, Qt::DirectConnection );
+@@ -266,7 +275,7 @@ QgsBlockingNetworkRequest::ErrorCode QgsBlockingNetworkRequest::doRequest( Qgis:
+       connect( this, &QgsBlockingNetworkRequest::finished, &loop, &QEventLoop::quit, Qt::DirectConnection );
+       loop.exec();
+ 
+-      if ( requestMadeFromMainThread )
++      if ( useDownloaderThread )
+       {
+         // event loop exited - need to disconnect as to not leave functor hanging to receive signals in future
+         disconnect( authRequestConnection );
+@@ -277,7 +286,7 @@ QgsBlockingNetworkRequest::ErrorCode QgsBlockingNetworkRequest::doRequest( Qgis:
+       }
+     }
+ 
+-    if ( requestMadeFromMainThread )
++    if ( useDownloaderThread )
+     {
+       waitConditionMutex.lock();
+       threadFinished = true;
+@@ -286,7 +295,7 @@ QgsBlockingNetworkRequest::ErrorCode QgsBlockingNetworkRequest::doRequest( Qgis:
+     }
+   };
+ 
+-  if ( requestMadeFromMainThread )
++  if ( useDownloaderThread )
+   {
+     auto downloaderThread = std::make_unique<DownloaderThread>( downloaderFunction );
+     downloaderThread->start();

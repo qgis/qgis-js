@@ -4,6 +4,9 @@ vcpkg_from_github(
     REF 07cadf6f102c52615dc1e9d66c024da370365889
     SHA512 48f5a61d755c5497f9c2db1b2349d654d3a981b66b81aa898b494310afafbad2cc693abeaa82465862b2786fa1118164dbb02816ef12770a100c3612a3f2d624
     HEAD_REF master
+    PATCHES
+        0001-wasm-blocking-network-request.patch
+        0002-wasm-no-user-agent.patch
 )
 
 file(REMOVE ${SOURCE_PATH}/cmake/FindQtKeychain.cmake)
