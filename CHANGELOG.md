@@ -13,6 +13,7 @@ This document describes changes between tagged qgis-js versions
 - Support for network-based layers: WMS, WMTS, XYZ, WCS and vector tiles (#81)
   - Uses WebAssembly JavaScript Promise Integration (JSPI), so that QGIS can wait for network replies without blocking the browser
   - The servers have to send CORS headers, because qgis-js runs in a cross-origin isolated page
+- Support for remote COG and FlatGeobuf files, read with range requests through GDAL's `/vsicurl/`
 - Breaking changes:
   - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
   - `loadProject()` and `loadLayerDefinition()` return Promises
