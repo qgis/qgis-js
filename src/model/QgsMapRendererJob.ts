@@ -5,7 +5,10 @@
  */
 export interface QgsMapRendererJob {
   /**
-   * Stop the rendering job - does not return until the job has terminated
+   * Triggers cancellation of the rendering job without blocking.
+   *
+   * @deprecated Same as {@link QgsMapRendererJob.cancelWithoutBlocking}: blocking the main
+   * thread until the job has terminated could deadlock network requests of the render threads.
    */
   cancel(): void;
 

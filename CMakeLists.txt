@@ -145,6 +145,12 @@ target_link_options(qgis-js PRIVATE "SHELL: \
 -s EXPORT_ES6"
 )
 
+# JSPI (see https://emscripten.org/docs/porting/asyncify.html): lets nested Qt event loops on the
+# main thread (e.g. WMS capabilities downloads) suspend the wasm stack while the browser fetches
+target_link_options(qgis-js PRIVATE "SHELL: \
+-s JSPI"
+)
+
 # Strict CSP: emit no eval()/new Function() in the glue code, so that qgis-js can run
 # without "unsafe-eval" (since Emscripten 7.0.1 the embind invokers are generated at
 # link time, so this has no runtime cost)
@@ -160,8 +166,11 @@ target_link_options(qgis-js PRIVATE "SHELL: \
 # Threading (see https://emscripten.org/docs/porting/pthreads.html)
 set(MINIMAL_THREAD_POOL_SIZE "4")
 set(MAXIMAL_THREAD_POOL_SIZE "16")
+# QgsApplication::setMaxThreads() hands threadPoolSize() threads to the QThreadPool (see runtime.ts),
+# the extra ones are for dedicated QThreads like the QgsTileDownloadManager worker (WMTS/XYZ tiles)
+set(EXTRA_THREAD_POOL_SIZE "2")
 target_link_options(qgis-js PRIVATE "SHELL: \
--s PTHREAD_POOL_SIZE=\"Math.min(Math.max(((navigator&&navigator.hardwareConcurrency)||${MINIMAL_THREAD_POOL_SIZE}),${MINIMAL_THREAD_POOL_SIZE}),${MAXIMAL_THREAD_POOL_SIZE})\" \
+-s PTHREAD_POOL_SIZE=\"Math.min(Math.max(((navigator&&navigator.hardwareConcurrency)||${MINIMAL_THREAD_POOL_SIZE}),${MINIMAL_THREAD_POOL_SIZE}),${MAXIMAL_THREAD_POOL_SIZE})+${EXTRA_THREAD_POOL_SIZE}\" \
 -s PTHREAD_POOL_SIZE_STRICT=2 \
 -s PTHREAD_POOL_DELAY_LOAD=1 \
 -s MALLOC=mimalloc"
@@ -177,6 +186,7 @@ target_link_options(qgis-js PRIVATE "SHELL: \
 # This only affects the post-link wasm-opt pass, not source-level compilation
 if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
   target_link_options(qgis-js PRIVATE "-O2")
+  target_link_options(qgis-js PRIVATE "--profiling-funcs")
 endif()
 
 # Debug build settings

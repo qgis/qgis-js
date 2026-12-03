@@ -14,7 +14,7 @@ import {
 
 export function useProjects(
   fs: EmscriptenFS,
-  onProjectLoaded: (projectFile: string) => void,
+  onProjectLoaded: (projectFile: string) => void | Promise<void>,
 ) {
   // ensure PROJECTS_UPLOAD_DIR (and its parent dirs) exist
   let projectUploadDirs = PROJECTS_UPLOAD_DIR.split("/");
@@ -36,13 +36,13 @@ export function useProjects(
       if (!project.isProjectUploaded()) {
         await project.uploadProject();
       }
-      loadProject(project);
+      await loadProject(project);
     }
   };
 
-  const loadProject = (project: Project) => {
+  const loadProject = async (project: Project) => {
     const projectFile = PROJECTS_UPLOAD_DIR + "/" + project.getProjectFile();
-    onProjectLoaded(projectFile);
+    await onProjectLoaded(projectFile);
   };
 
   const loadLocalProject = () =>
