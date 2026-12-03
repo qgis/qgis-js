@@ -2,6 +2,8 @@ import { QgisApi } from "qgis-js";
 
 import type { QgsRectangle } from "qgis-js";
 
+import { projectExtent } from "./extent";
+
 const mapScaleFactor = 1.5;
 const mapMoveFactor = 0.1;
 
@@ -34,10 +36,10 @@ export function jsDemo(
     const imageWidth = cssRect.width * devicePixelRatio;
     const imageHeight = cssRect.height * devicePixelRatio;
 
-    if (imageWidth && imageHeight) {
+    if (imageWidth && imageHeight && lastExtent) {
       const image = await api.renderImage(
         api.srid(),
-        lastExtent!,
+        lastExtent,
         imageWidth,
         imageHeight,
         window.devicePixelRatio,
@@ -52,36 +54,36 @@ export function jsDemo(
   }
 
   document.getElementById("zoomin")!.onclick = function () {
-    lastExtent!.scale(1 / mapScaleFactor);
+    lastExtent?.scale(1 / mapScaleFactor);
     renderMap();
   };
   document.getElementById("zoomout")!.onclick = function () {
-    lastExtent!.scale(mapScaleFactor);
+    lastExtent?.scale(mapScaleFactor);
     renderMap();
   };
   document.getElementById("panleft")!.onclick = function () {
-    lastExtent!.move(
+    lastExtent?.move(
       (lastExtent!.xMaximum - lastExtent!.xMinimum) * mapMoveFactor,
       0,
     );
     renderMap();
   };
   document.getElementById("panright")!.onclick = function () {
-    lastExtent!.move(
+    lastExtent?.move(
       -(lastExtent!.xMaximum - lastExtent!.xMinimum) * mapMoveFactor,
       0,
     );
     renderMap();
   };
   document.getElementById("panup")!.onclick = function () {
-    lastExtent!.move(
+    lastExtent?.move(
       0,
       -(lastExtent!.yMaximum - lastExtent!.yMinimum) * mapMoveFactor,
     );
     renderMap();
   };
   document.getElementById("pandown")!.onclick = function () {
-    lastExtent!.move(
+    lastExtent?.move(
       0,
       (lastExtent!.yMaximum - lastExtent!.yMinimum) * mapMoveFactor,
     );
@@ -89,7 +91,7 @@ export function jsDemo(
   };
 
   function onStart() {
-    lastExtent = api.fullExtent();
+    lastExtent = projectExtent(api);
     renderMap();
   }
 

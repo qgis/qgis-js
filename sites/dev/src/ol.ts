@@ -6,6 +6,8 @@ import {
   QgisXYZDataSource,
 } from "@qgis-js/ol";
 
+import { projectExtent } from "./extent";
+
 import Map from "ol/Map.js";
 import View from "ol/View.js";
 
@@ -39,21 +41,21 @@ export function olDemoXYZ(
   let source: QgisXYZDataSource | undefined = undefined;
 
   const getBbox = () => {
-    const initioalSrid = api.srid();
-    const initialExtent = api.fullExtent();
-    return initioalSrid === "EPSG:3857"
+    const initialSrid = api.srid();
+    const initialExtent = projectExtent(api);
+    return !initialExtent || initialSrid === "EPSG:3857"
       ? initialExtent
-      : api.transformRectangle(initialExtent, initioalSrid, "EPSG:3857");
+      : api.transformRectangle(initialExtent, initialSrid, "EPSG:3857");
   };
 
   const init = () => {
     target.innerHTML = "";
 
-    const center = getBbox().center();
+    const center = getBbox()?.center();
 
     view = new View({
-      center: [center.x, center.y],
-      zoom: 10,
+      center: center ? [center.x, center.y] : [0, 0],
+      zoom: center ? 10 : 2,
     });
 
     source = new QgisXYZDataSource(api, {
@@ -105,9 +107,11 @@ export function olDemoXYZ(
 
   const update = () => {
     const bbox = getBbox();
-    view!.fit([bbox.xMinimum, bbox.yMinimum, bbox.xMaximum, bbox.yMaximum], {
-      duration: animationDuration,
-    });
+    if (bbox) {
+      view!.fit([bbox.xMinimum, bbox.yMinimum, bbox.xMaximum, bbox.yMaximum], {
+        duration: animationDuration,
+      });
+    }
     setTimeout(() => {
       render();
     }, 0);
@@ -161,13 +165,13 @@ export function olDemoCanvas(
       units: "m",
     });
 
-    const bbox = api.fullExtent();
-    const center = bbox.center();
+    const bbox = projectExtent(api);
+    const center = bbox?.center();
 
     view = new View({
       projection,
-      center: [center.x, center.y],
-      zoom: 10,
+      center: center ? [center.x, center.y] : [0, 0],
+      zoom: center ? 10 : 2,
     });
 
     source = new QgisCanvasDataSource(api, {
@@ -193,7 +197,7 @@ export function olDemoCanvas(
     });
 
     map.once("precompose", function (_event) {
-      const bbox = api.fullExtent();
+      if (!bbox) return;
       view!.fit([bbox.xMinimum, bbox.yMinimum, bbox.xMaximum, bbox.yMaximum], {
         duration: animationDuration,
       });
@@ -260,13 +264,13 @@ export function olPreview(
       units: "m",
     });
 
-    const bbox = api.fullExtent();
-    const center = bbox.center();
+    const bbox = projectExtent(api);
+    const center = bbox?.center();
 
     view = new View({
       projection,
-      center: [center.x, center.y],
-      zoom: 10,
+      center: center ? [center.x, center.y] : [0, 0],
+      zoom: center ? 10 : 2,
     });
 
     source = new QgisJobDataSource(api, {
@@ -297,7 +301,7 @@ export function olPreview(
     });
 
     map.once("precompose", function (_event) {
-      const bbox = api.fullExtent();
+      if (!bbox) return;
       view!.fit([bbox.xMinimum, bbox.yMinimum, bbox.xMaximum, bbox.yMaximum], {
         duration: animationDuration,
       });
