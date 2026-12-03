@@ -1,5 +1,6 @@
 
 #include "cpl_conv.h"
+#include "cpl_vsi.h"
 #include <expat.h>
 #include <gdal.h>
 #include <geos_c.h>
@@ -92,6 +93,9 @@ int main(int argc, char *argv[]) {
 
   QgsSettingsRegistryCore::settingsLayerParallelLoading->setValue(false);
   QgsFontManager::settingsDownloadMissingFonts->setValue(false);
+
+  // remote files: don't probe for sidecar files (.aux.xml, .ovr, ...), one request each
+  VSISetPathSpecificOption("/vsicurl/", "GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR");
 
   if (testLibraries) {
 

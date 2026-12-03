@@ -1,0 +1,462 @@
+diff --git a/port/CMakeLists.txt b/port/CMakeLists.txt
+index b71ef2f..9b10ff8 100644
+--- a/port/CMakeLists.txt
++++ b/port/CMakeLists.txt
+@@ -76,6 +76,7 @@ set(CPL_SOURCES
+     cpl_base64.cpp
+     cpl_vsil_curl.cpp
+     cpl_vsil_curl_streaming.cpp
++    cpl_vsil_fetch.cpp
+     cpl_vsil_cache.cpp
+     cpl_xml_validate.cpp
+     cpl_spawn.cpp
+diff --git a/port/cpl_vsil.cpp b/port/cpl_vsil.cpp
+index af3d0c2..9e630a0 100644
+--- a/port/cpl_vsil.cpp
++++ b/port/cpl_vsil.cpp
+@@ -4200,6 +4200,8 @@ VSIFileManager *VSIFileManager::Get()
+     VSIInstallSwiftFileHandler();
+     VSIInstallSwiftStreamingFileHandler();
+     VSIInstallWebHdfsHandler();
++#elif defined(__EMSCRIPTEN__)
++    VSIInstallCurlFileHandler();  // cpl_vsil_fetch.cpp
+ #endif
+     VSIInstallStdinHandler();
+     VSIInstallHdfsHandler();
+diff --git a/port/cpl_vsil_curl.cpp b/port/cpl_vsil_curl.cpp
+index e0e83f2..f83c03c 100644
+--- a/port/cpl_vsil_curl.cpp
++++ b/port/cpl_vsil_curl.cpp
+@@ -47,10 +47,12 @@
+ 
+ #ifndef HAVE_CURL
+ 
++#ifndef __EMSCRIPTEN__
+ void VSIInstallCurlFileHandler(void)
+ {
+     // Not supported.
+ }
++#endif  // see cpl_vsil_fetch.cpp
+ 
+ void VSICurlClearCache(void)
+ {
+diff --git a/port/cpl_vsil_fetch.cpp b/port/cpl_vsil_fetch.cpp
+new file mode 100644
+index 0000000..45cabd7
+--- /dev/null
++++ b/port/cpl_vsil_fetch.cpp
+@@ -0,0 +1,414 @@
++/******************************************************************************
++ *
++ * Project:  CPL - Common Portability Library
++ * Purpose:  Read-only /vsicurl/ for WebAssembly builds without libcurl,
++ *           using the browser's networking (fetch / XMLHttpRequest).
++ *           Based on the prototype by Martin Dobias in
++ *           https://github.com/wonder-sk/wasm-gdal-sandbox
++ *
++ ******************************************************************************
++ * Copyright (c) 2026, Martin Dobias, Michael Schmuki
++ *
++ * SPDX-License-Identifier: MIT
++ ****************************************************************************/
++
++#include "cpl_port.h"
++#include "cpl_vsi.h"
++
++#if defined(__EMSCRIPTEN__) && !defined(HAVE_CURL)
++
++#include "cpl_conv.h"
++#include "cpl_error.h"
++#include "cpl_string.h"
++#include "cpl_vsi_error.h"
++#include "cpl_vsi_virtual.h"
++
++#include <emscripten.h>
++#include <emscripten/threading.h>
++
++#include <algorithm>
++#include <cstdlib>
++#include <cstring>
++#include <map>
++#include <memory>
++#include <mutex>
++#include <string>
++
++// Both functions return the HTTP status (0 on a network or CORS error) and
++// hand over the body as a malloc()ed buffer. fileSize is the total size from
++// Content-Range, contentLength the Content-Length header (-1 if unknown).
++// Only a single "Range: bytes=a-b" header is sent: it is CORS-safelisted, so
++// no preflight request is needed.
++
++// clang-format off
++EM_JS_DEPS(cpl_vsil_fetch, "$UTF8ToString,$setValue,$writeArrayToMemory,malloc")
++
++// Main thread: the browser does not allow synchronous requests with binary
++// responses there, so the calling stack suspends until the response arrived
++// (needs JSPI or Asyncify, and a stack that is allowed to suspend).
++EM_ASYNC_JS(int, cpl_vsil_fetch_async, (const char *url, const char *method, const char *range, char **body, double *bodySize, double *contentLength, double *fileSize), {
++    try {
++        const headers = {};
++        if (range) headers['Range'] = UTF8ToString(range);
++        const response = await fetch(UTF8ToString(url), { method: UTF8ToString(method), headers });
++        const bytes = new Uint8Array(await response.arrayBuffer());
++        const ptr = _malloc(Math.max(bytes.length, 1));
++        writeArrayToMemory(bytes, ptr);
++        setValue(body, ptr, '*');
++        setValue(bodySize, bytes.length, 'double');
++        const length = response.headers.get('Content-Length');
++        setValue(contentLength, length === null ? -1 : Number(length), 'double');
++        const total = Number((response.headers.get('Content-Range') || "").split('/')[1]);
++        setValue(fileSize, Number.isInteger(total) ? total : -1, 'double');
++        return response.status;
++    } catch (e) {
++        return 0;
++    }
++})
++
++// Worker threads: a synchronous XMLHttpRequest.
++EM_JS(int, cpl_vsil_fetch_sync, (const char *url, const char *method, const char *range, char **body, double *bodySize, double *contentLength, double *fileSize), {
++    try {
++        const xhr = new XMLHttpRequest();
++        xhr.open(UTF8ToString(method), UTF8ToString(url), false);
++        xhr.responseType = 'arraybuffer';
++        if (range) xhr.setRequestHeader('Range', UTF8ToString(range));
++        xhr.send();
++        const bytes = new Uint8Array(xhr.response || new ArrayBuffer(0));
++        const ptr = _malloc(Math.max(bytes.length, 1));
++        writeArrayToMemory(bytes, ptr);
++        setValue(body, ptr, '*');
++        setValue(bodySize, bytes.length, 'double');
++        const length = xhr.getResponseHeader('Content-Length');
++        setValue(contentLength, length === null ? -1 : Number(length), 'double');
++        // getResponseHeader() logs an error for headers that are not exposed by CORS
++        const contentRange = xhr.getAllResponseHeaders().split(String.fromCharCode(10)).find((line) => line.toLowerCase().startsWith("content-range:"));
++        const total = Number((contentRange || "").trim().split('/')[1]);
++        setValue(fileSize, Number.isInteger(total) ? total : -1, 'double');
++        return xhr.status;
++    } catch (e) {
++        return 0;
++    }
++})
++
++// clang-format on
++
++namespace
++{
++
++constexpr const char *PREFIX = "/vsicurl/";
++constexpr size_t CHUNK_SIZE = 65536;
++
++struct FetchResponse
++{
++    int nStatus = 0;
++    std::string osBody{};
++    double dfContentLength = -1;
++    double dfFileSize = -1;
++};
++
++FetchResponse Fetch(const std::string &osURL, const char *pszMethod,
++                    const std::string &osRange = std::string())
++{
++    FetchResponse oResponse;
++    char *pabyBody = nullptr;
++    double dfBodySize = 0;
++    const char *pszRange = osRange.empty() ? nullptr : osRange.c_str();
++    if (emscripten_is_main_browser_thread())
++        oResponse.nStatus = cpl_vsil_fetch_async(
++            osURL.c_str(), pszMethod, pszRange, &pabyBody, &dfBodySize,
++            &oResponse.dfContentLength, &oResponse.dfFileSize);
++    else
++        oResponse.nStatus = cpl_vsil_fetch_sync(
++            osURL.c_str(), pszMethod, pszRange, &pabyBody, &dfBodySize,
++            &oResponse.dfContentLength, &oResponse.dfFileSize);
++    if (pabyBody)
++    {
++        oResponse.osBody.assign(pabyBody, static_cast<size_t>(dfBodySize));
++        free(pabyBody);
++    }
++    CPLDebug("VSICURL", "%s %s%s%s: %d", pszMethod, osURL.c_str(),
++             pszRange ? " " : "", pszRange ? pszRange : "", oResponse.nStatus);
++    return oResponse;
++}
++
++struct FileProp
++{
++    bool bExists = false;
++    int nStatus = 0;
++    vsi_l_offset nSize = 0;
++};
++
++// The Content-Length of a HEAD response can be the compressed size (older
++// browsers request compression despite a Range header), and neither
++// Content-Encoding nor Content-Range is exposed to the page without
++// Access-Control-Expose-Headers. The size is therefore checked with range
++// requests of CHUNK_SIZE bytes: their decoded body is shorter than requested
++// when it reaches the end of the file, and a start beyond the end gives 416.
++// nHint (0 if unknown) is the expected size: if it is right, a single request
++// of one byte confirms it; otherwise this searches.
++bool FindSize(const std::string &osURL, vsi_l_offset nHint, vsi_l_offset &nSize,
++              int &nStatus)
++{
++    vsi_l_offset nLow = 0;   // size >= nLow
++    vsi_l_offset nHigh = 0;  // size <= nHigh, if bHighKnown
++    bool bHighKnown = false;
++    vsi_l_offset nOffset = nHint > 0 ? nHint - 1 : 0;
++    for (int i = 0; i < 64; ++i)
++    {
++        const FetchResponse oResponse =
++            Fetch(osURL, "GET",
++                  CPLSPrintf("bytes=" CPL_FRMT_GUIB "-" CPL_FRMT_GUIB,
++                             static_cast<GUIntBig>(nOffset),
++                             static_cast<GUIntBig>(nOffset + CHUNK_SIZE - 1)));
++        nStatus = oResponse.nStatus;
++        if (oResponse.nStatus == 200)
++        {
++            // The server ignored the Range header and sent the whole file.
++            nSize = oResponse.osBody.size();
++            return true;
++        }
++        if (oResponse.nStatus == 206)
++        {
++            if (oResponse.dfFileSize >= 0)
++            {
++                nSize = static_cast<vsi_l_offset>(oResponse.dfFileSize);
++                return true;
++            }
++            if (oResponse.osBody.empty())
++                return false;
++            if (oResponse.osBody.size() < CHUNK_SIZE)
++            {
++                nSize = nOffset + oResponse.osBody.size();
++                return true;
++            }
++            nLow = nOffset + CHUNK_SIZE;
++        }
++        else if (oResponse.nStatus == 416)
++        {
++            nHigh = nOffset;
++            bHighKnown = true;
++        }
++        else
++        {
++            return false;
++        }
++
++        if (bHighKnown && nLow >= nHigh)
++        {
++            nSize = nHigh;
++            return nLow == nHigh;
++        }
++        nOffset = bHighKnown ? nLow + (nHigh - nLow) / 2 : 2 * nLow;
++    }
++    return false;
++}
++
++/************************************************************************/
++/*                            VSIFetchHandle                            */
++/************************************************************************/
++
++class VSIFetchHandle final : public VSIVirtualHandle
++{
++    const std::string m_osURL;
++    const vsi_l_offset m_nSize;
++    vsi_l_offset m_nOffset = 0;
++    bool m_bEOF = false;
++    bool m_bError = false;
++
++  public:
++    VSIFetchHandle(const std::string &osURL, vsi_l_offset nSize)
++        : m_osURL(osURL), m_nSize(nSize)
++    {
++    }
++
++    int Seek(vsi_l_offset nOffset, int nWhence) override
++    {
++        if (nWhence == SEEK_SET)
++            m_nOffset = nOffset;
++        else if (nWhence == SEEK_CUR)
++            m_nOffset += nOffset;
++        else
++            m_nOffset = m_nSize + nOffset;
++        m_bEOF = false;
++        return 0;
++    }
++
++    vsi_l_offset Tell() override
++    {
++        return m_nOffset;
++    }
++
++    size_t Read(void *pBuffer, size_t nSize, size_t nCount) override
++    {
++        const size_t nBytes = nSize * nCount;
++        if (nBytes == 0)
++            return 0;
++        if (m_nOffset >= m_nSize)
++        {
++            m_bEOF = true;
++            return 0;
++        }
++        const vsi_l_offset nEnd =
++            std::min<vsi_l_offset>(m_nOffset + nBytes, m_nSize) - 1;
++        const FetchResponse oResponse =
++            Fetch(m_osURL, "GET",
++                  CPLSPrintf("bytes=" CPL_FRMT_GUIB "-" CPL_FRMT_GUIB,
++                             static_cast<GUIntBig>(m_nOffset),
++                             static_cast<GUIntBig>(nEnd)));
++
++        size_t nSkip = 0;
++        if (oResponse.nStatus == 200)
++        {
++            // The server ignored the Range header and sent the whole file.
++            nSkip = static_cast<size_t>(m_nOffset);
++        }
++        else if (oResponse.nStatus != 206)
++        {
++            CPLError(CE_Failure, CPLE_HttpResponse, "%d: %s", oResponse.nStatus,
++                     m_osURL.c_str());
++            m_bError = true;
++            return 0;
++        }
++        const size_t nGot =
++            oResponse.osBody.size() > nSkip
++                ? std::min(nBytes, oResponse.osBody.size() - nSkip)
++                : 0;
++        memcpy(pBuffer, oResponse.osBody.data() + nSkip, nGot);
++        m_nOffset += nGot;
++        if (nGot < nBytes)
++            m_bEOF = true;
++        return nGot / nSize;
++    }
++
++    size_t Write(const void *, size_t, size_t) override
++    {
++        return 0;
++    }
++
++    void ClearErr() override
++    {
++        m_bEOF = false;
++        m_bError = false;
++    }
++
++    int Eof() override
++    {
++        return m_bEOF;
++    }
++
++    int Error() override
++    {
++        return m_bError;
++    }
++
++    int Close() override
++    {
++        return 0;
++    }
++};
++
++/************************************************************************/
++/*                      VSIFetchFilesystemHandler                       */
++/************************************************************************/
++
++class VSIFetchFilesystemHandler final : public VSIFilesystemHandler
++{
++    std::mutex m_oMutex{};
++    std::map<std::string, FileProp> m_oCache{};
++
++    FileProp GetFileProp(const std::string &osURL)
++    {
++        {
++            std::lock_guard<std::mutex> oLock(m_oMutex);
++            const auto oIter = m_oCache.find(osURL);
++            if (oIter != m_oCache.end())
++                return oIter->second;
++        }
++
++        FileProp oProp;
++        // The Range header makes the browser request the identity encoding
++        // (Fetch standard), so Content-Length is not the compressed size. As
++        // the range covers the whole file, both 200 and 206 give the size.
++        const FetchResponse oHead = Fetch(osURL, "HEAD", "bytes=0-");
++        oProp.nStatus = oHead.nStatus;
++        const bool bHeadOK = oHead.nStatus == 200 || oHead.nStatus == 206;
++        if (bHeadOK || oHead.nStatus == 405 || oHead.nStatus == 416)
++        {
++            const vsi_l_offset nHint =
++                bHeadOK && oHead.dfContentLength > 0
++                    ? static_cast<vsi_l_offset>(oHead.dfContentLength)
++                    : 0;
++            oProp.bExists = FindSize(osURL, nHint, oProp.nSize, oProp.nStatus);
++        }
++
++        std::lock_guard<std::mutex> oLock(m_oMutex);
++        m_oCache[osURL] = oProp;
++        return oProp;
++    }
++
++  public:
++    VSIVirtualHandleUniquePtr Open(const char *pszFilename,
++                                   const char *pszAccess, bool bSetError,
++                                   CSLConstList /* papszOptions */) override
++    {
++        if (!STARTS_WITH_CI(pszFilename, PREFIX))
++            return nullptr;
++        if (strchr(pszAccess, 'w') || strchr(pszAccess, 'a') ||
++            strchr(pszAccess, '+'))
++        {
++            CPLError(CE_Failure, CPLE_NotSupported,
++                     "Only read-only mode is supported for %s", PREFIX);
++            return nullptr;
++        }
++        const std::string osURL(pszFilename + strlen(PREFIX));
++        const FileProp oProp = GetFileProp(osURL);
++        if (!oProp.bExists)
++        {
++            if (bSetError)
++                VSIError(VSIE_HttpError, "HTTP response code: %d",
++                         oProp.nStatus);
++            return nullptr;
++        }
++        return VSIVirtualHandleUniquePtr(VSICreateCachedFile(
++            new VSIFetchHandle(osURL, oProp.nSize), CHUNK_SIZE));
++    }
++
++    int Stat(const char *pszFilename, VSIStatBufL *pStatBuf,
++             int nFlags) override
++    {
++        if (!STARTS_WITH_CI(pszFilename, PREFIX))
++            return -1;
++        const FileProp oProp =
++            GetFileProp(std::string(pszFilename + strlen(PREFIX)));
++        if (!oProp.bExists)
++        {
++            if (nFlags & VSI_STAT_SET_ERROR_FLAG)
++                VSIError(VSIE_HttpError, "HTTP response code: %d",
++                         oProp.nStatus);
++            return -1;
++        }
++        memset(pStatBuf, 0, sizeof(VSIStatBufL));
++        pStatBuf->st_size = oProp.nSize;
++        pStatBuf->st_mode = S_IFREG | S_IRUSR | S_IRGRP | S_IROTH;
++        return 0;
++    }
++
++    bool IsLocal(const char * /* pszPath */) const override
++    {
++        return false;
++    }
++};
++
++}  // namespace
++
++/************************************************************************/
++/*                     VSIInstallCurlFileHandler()                      */
++/************************************************************************/
++
++void VSIInstallCurlFileHandler(void)
++{
++    VSIFileManager::InstallHandler(PREFIX, new VSIFetchFilesystemHandler());
++}
++
++#endif  // defined(__EMSCRIPTEN__) && !defined(HAVE_CURL)
