@@ -25,6 +25,8 @@
 
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QHttpHeaders>
+#include <QNetworkRequest>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtGlobal>
@@ -79,6 +81,14 @@ int main(int argc, char *argv[]) {
   // QgsApplication::initQgis() is not called, but the network access managers of other threads
   // (render jobs, tile downloads) need the main thread one, see QgsNetworkAccessManager::instance()
   QgsNetworkAccessManager::instance();
+
+  // QGIS sets a User-Agent header, which browsers either refuse (Chrome) or send, making every
+  // request a CORS preflight that most servers reject because "user-agent" is not allowed (Firefox)
+  QgsNetworkAccessManager::setRequestPreprocessor([](QNetworkRequest *request) {
+    QHttpHeaders headers = request->headers();
+    headers.removeAll(QHttpHeaders::WellKnownHeader::UserAgent);
+    request->setHeaders(headers);
+  });
 
   int maxThreads = 4;
   emscripten::val qgisJsMaxThreads = emscripten::val::module_property("qgisJsMaxThreads");
