@@ -9,6 +9,7 @@ qgis-js uses the following features which have to be supported by the JavaScript
 - [WebAssembly](https://developer.mozilla.org/en-US/docs/WebAssembly)
   - [WebAssembly Threads](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer)
   - [WebAssembly Exception Handling](https://developer.mozilla.org/en-US/docs/WebAssembly/Exception_handling)
+  - [WebAssembly JavaScript Promise Integration (JSPI)](https://github.com/WebAssembly/js-promise-integration)
 
 ## COOP/COEP
 
@@ -38,11 +39,11 @@ Additionally the [`ContentSecurityPolicyCheckPlugin`](../build/vite/ContentSecur
 
 The [features listed above are supported by the following browsers](https://caniuse.com/es6-module-dynamic-import,wasm,sharedarraybuffer,mdn-javascript_builtins_webassembly_exception,webworkers):
 
-- **Chromium based browsers (>= 95)**
+- **Chromium based browsers (>= 137)**
 
-- **Firefox (>= 100)**
+- **Firefox (>= 153)**
 
-- Safari (>= 15.4, yet to be tested!)
+- Safari (>= 27, yet to be tested!)
 
 ### Mobile Browsers
 

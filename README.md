@@ -38,7 +38,7 @@ Please note that our focus is currently on making the QGIS core usable. The proj
 
 ## Compatibility
 
-A modern desktop browser is needed. At the moment we only support/test **Chromium-based browsers (>= 95)** and **Firefox (>= 100)**
+A modern desktop browser is needed. At the moment we only support/test **Chromium-based browsers (>= 137)** and **Firefox (>= 153)**
 
 > 📚 See [docs/compatibility.md](docs/compatibility.md) for more details
 
@@ -50,6 +50,7 @@ This project is a work in progress. Currently it provides the following features
   - JavaScript/TypeScript API to interact QGIS core
 - Loading of QGIS projects
 - Non-blocking rendering of QGIS maps/tiles to [ImageData](https://developer.mozilla.org/en-US/docs/Web/API/ImageData?retiredLocale=de)
+- Network-based layers: WMS, WMTS, XYZ, WCS and vector tiles (the servers have to send CORS headers)
 - Optional [OpenLayers](https://openlayers.org/) integration
 
 ## Limitations
@@ -57,7 +58,7 @@ This project is a work in progress. Currently it provides the following features
 Compared to the native build of QGIS, there are various limitations:
 
 - The API surface is very limited at the moment
-- Network-based layers (e.g. WMS, WFS, WMTS, XYZ, COG, Vector Tiles) are not supported at the moment
+- Some network-based layers are not supported yet: WFS, OGC API Features, ArcGIS FeatureServer/MapServer, COPC and remote COG/FlatGeobuf
 - No Python (PyQGIS) available
 - No Qt GUI provided
 - Some providers that need to communicate with a server using sockets will probably never work without proxies (e.g. PostgreSQL)
