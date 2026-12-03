@@ -28,7 +28,7 @@ Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'
 
 `worker-src` has to allow the runtime as well, because qgis-js runs its threads in Web Workers which are created from the runtime script (only relevant if the CSP has a `default-src` which would otherwise apply to them). Note that a Worker is governed by the CSP of **its own** response, so the header has to be set on the runtime files too, not only on the document.
 
-To achieve this, the runtime is built with [`DYNAMIC_EXECUTION=0`](https://emscripten.org/docs/tools_reference/settings_reference.html#dynamic-execution), so that Emscripten emits no `eval()`/`new Function()` in its glue code. Because embind would otherwise generate its JavaScript invokers at runtime with `new Function()`, [`EMBIND_AOT`](https://emscripten.org/docs/tools_reference/settings_reference.html#embind-aot) is enabled to generate them at compile time instead (which also avoids the performance penalty that `DYNAMIC_EXECUTION=0` would incur).
+To achieve this, the runtime is built with [`DYNAMIC_EXECUTION=0`](https://emscripten.org/docs/tools_reference/settings_reference.html#dynamic-execution), so that Emscripten emits no `eval()`/`new Function()` in its glue code. Since Emscripten 7.0.1, embind generates its JavaScript invokers at link time instead of with `new Function()` at runtime, so this comes without a performance penalty.
 
 The [dev site](../sites/dev) is served with this CSP (see [`ContentSecurityPolicyPlugin`](../build/vite/ContentSecurityPolicyPlugin.ts)), so that a regression is caught immediately. Note that it additionally allows `unsafe-inline`, which is needed for the inline scripts of the demo pages themselves (and by the Vite dev server), but not by qgis-js.
 
@@ -42,7 +42,7 @@ The [features listed above are supported by the following browsers](https://cani
 
 - **Firefox (>= 100)**
 
-- Safari (15.2, yet to be tested!)
+- Safari (>= 15.4, yet to be tested!)
 
 ### Mobile Browsers
 

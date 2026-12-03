@@ -22,8 +22,8 @@ not listed in `engines` but change with the baseline).
 Major version bumps are **deliberately not automated**. The `track` field in
 `build/update/engines.json` constrains automation to in-track updates; bumping
 the track is a manual, reviewed decision. The current tracks are **node 26**,
-**pnpm 12**, **emsdk 6**, **vcpkg** (rolling baseline); the next majors (pnpm 13,
-Emscripten 7, Node 28, …) stay manual. `qgis` has **no track**
+**pnpm 12**, **emsdk 7**, **vcpkg** (rolling baseline); the next majors (pnpm 13,
+Emscripten 8, Node 28, …) stay manual. `qgis` has **no track**
 — it follows the latest `final-X_Y_Z` release tag (see
 [insights](#qgis-release-tags-never-a-downgrade)).
 

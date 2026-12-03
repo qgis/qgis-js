@@ -146,18 +146,10 @@ target_link_options(qgis-js PRIVATE "SHELL: \
 )
 
 # Strict CSP: emit no eval()/new Function() in the glue code, so that qgis-js can run
-# without "unsafe-eval" (EMBIND_AOT generates the embind invokers at compile time,
-# which otherwise would be JITed with new Function() at runtime)
+# without "unsafe-eval" (since Emscripten 7.0.1 the embind invokers are generated at
+# link time, so this has no runtime cost)
 target_link_options(qgis-js PRIVATE "SHELL: \
--s DYNAMIC_EXECUTION=0 \
--s EMBIND_AOT=1"
-)
-
-# For EMBIND_AOT emcc runs the linked module in Node.js, which has to be done with a V8 flag
-# that can only be passed on the command line (see node.sh). Wrapping the link step makes
-# sure this also applies when CMake is invoked directly (and not through the build scripts).
-set_property(TARGET qgis-js PROPERTY CXX_LINKER_LAUNCHER
-  ${CMAKE_COMMAND} -E env EM_NODE_JS=${CMAKE_CURRENT_SOURCE_DIR}/build/scripts/node.sh
+-s DYNAMIC_EXECUTION=0"
 )
 
 # FS (see https://emscripten.org/docs/api_reference/Filesystem-API.html)
