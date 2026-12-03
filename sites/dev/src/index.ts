@@ -92,6 +92,7 @@ async function initDemo() {
       onStatus: (status: string) => onStatus(status),
     });
     if (timer) console.timeEnd("boot");
+    if (isDev()) (window as any).qgis = { api, fs };
 
     // prepare project management
     onStatus("Loading projects...");
@@ -103,9 +104,9 @@ async function initDemo() {
       loadLocalProject,
       loadRemoteProjects,
       loadGithubProjects,
-    } = useProjects(fs, (project: string) => {
+    } = useProjects(fs, async (project: string) => {
       if (timer) console.time("project");
-      api.loadProject(project);
+      await api.loadProject(project);
       if (timer) console.timeEnd("project");
 
       // update all demos

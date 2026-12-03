@@ -10,7 +10,8 @@ static void QgsMapRendererJob_finished(QgsMapRendererJob &job, emscripten::val c
 
 EMSCRIPTEN_BINDINGS(QgsMapRendererJob) {
   emscripten::class_<QgsMapRendererJob>("QgsMapRendererJob")
-    .function("cancel", &QgsMapRendererJob::cancel)
+    // blocking the main thread on the render threads could deadlock their network requests
+    .function("cancel", &QgsMapRendererJob::cancelWithoutBlocking)
     .function("cancelWithoutBlocking", &QgsMapRendererJob::cancelWithoutBlocking)
     .function("isActive", &QgsMapRendererJob::isActive)
     .function("renderingTime", &QgsMapRendererJob::renderingTime)

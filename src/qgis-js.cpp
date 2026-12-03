@@ -12,10 +12,12 @@
 #include <qgis.h>
 #include <qgsapplication.h>
 #include <qgscoordinatereferencesystem.h>
+#include <qgsfontmanager.h>
 #include <qgslayertree.h>
 #include <qgsmaprenderercustompainterjob.h>
 #include <qgsmaprenderersequentialjob.h>
 #include <qgsmapsettings.h>
+#include <qgsnetworkaccessmanager.h>
 #include <qgsproject.h>
 #include <qgsprojutils.h>
 #include <qgsproviderregistry.h>
@@ -23,11 +25,22 @@
 
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QHttpHeaders>
+#include <QNetworkRequest>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtGlobal>
 
 #include <emscripten/val.h>
+
+#include <unistd.h>
+
+// With JSPI, Emscripten's fsync (fd_sync) always suspends, which fails when called from a
+// synchronous embind call (e.g. SQLite commits during QgsProject::read). fdatasync is the
+// synchronous equivalent and, like fsync, a no-op on MEMFS.
+extern "C" int fsync(int fd) {
+  return fdatasync(fd);
+}
 
 static const QTemporaryDir temp;
 static QGuiApplication *app;
@@ -65,6 +78,18 @@ int main(int argc, char *argv[]) {
   QgsApplication::init(temp.path());
   QgsApplication::setPkgDataPath("/qgis"); // as set in CMakeLists.txt
 
+  // QgsApplication::initQgis() is not called, but the network access managers of other threads
+  // (render jobs, tile downloads) need the main thread one, see QgsNetworkAccessManager::instance()
+  QgsNetworkAccessManager::instance();
+
+  // QGIS sets a User-Agent header, which browsers either refuse (Chrome) or send, making every
+  // request a CORS preflight that most servers reject because "user-agent" is not allowed (Firefox)
+  QgsNetworkAccessManager::setRequestPreprocessor([](QNetworkRequest *request) {
+    QHttpHeaders headers = request->headers();
+    headers.removeAll(QHttpHeaders::WellKnownHeader::UserAgent);
+    request->setHeaders(headers);
+  });
+
   int maxThreads = 4;
   emscripten::val qgisJsMaxThreads = emscripten::val::module_property("qgisJsMaxThreads");
   if (!qgisJsMaxThreads.isUndefined()) {
@@ -76,6 +101,7 @@ int main(int argc, char *argv[]) {
   QgsApplication::setMaxThreads(maxThreads);
 
   QgsSettingsRegistryCore::settingsLayerParallelLoading->setValue(false);
+  QgsFontManager::settingsDownloadMissingFonts->setValue(false);
 
   if (testLibraries) {
 
@@ -141,5 +167,10 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  return 0;
+  emscripten::val onReady = emscripten::val::module_property("qgisJsOnReady");
+  if (!onReady.isUndefined()) {
+    onReady();
+  }
+
+  return app->exec();
 }

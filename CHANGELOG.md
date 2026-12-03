@@ -6,11 +6,17 @@ This document describes changes between tagged qgis-js versions
   - Updated to QGIS 4.4.0
   - Updated vcpkg to 2026.10.16 (Qt 6.11.2, GEOS 3.15.0, PROJ 9.9.0)
   - Updated Emscripten to 7.0.1
-- Minimum browser versions raised to Chrome 93, Firefox 92 and Safari 15.4 (Emscripten 7 defaults)
   - Updated Node to 26.14.0
   - Updated pnpm to 12.25.1
   - Updated various npm deps (vite to 8.4.0, api-extractor to 7.60.2, ol to 10.11.0, ...)
   - Updated TypeScript to 6.0.3
+- Support for network-based layers: WMS, WMTS, XYZ, WCS and vector tiles (#81)
+  - Uses WebAssembly JavaScript Promise Integration (JSPI), so that QGIS can wait for network replies without blocking the browser
+  - The servers have to send CORS headers, because qgis-js runs in a cross-origin isolated page
+- Breaking changes:
+  - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
+  - `loadProject()` and `loadLayerDefinition()` return Promises
+- Deprecated `QgsMapRendererJob.cancel()`, which now behaves like `cancelWithoutBlocking()`
 
 ## 4.2.3 (1. October 2026)
 

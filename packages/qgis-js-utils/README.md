@@ -30,8 +30,8 @@ const {
   loadLocalProject,
   loadGithubProjects,
   loadRemoteProjects,
-} = useProjects(fs, (projectPath: string) => {
-  api.loadProject(projectPath);
+} = useProjects(fs, async (projectPath: string) => {
+  await api.loadProject(projectPath);
 });
 ```
 
