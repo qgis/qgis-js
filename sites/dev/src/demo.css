@@ -256,8 +256,7 @@ a.source {
 }
 
 #layers-control .layers .legend-icon {
-  width: 16px;
-  height: 16px;
+  max-width: 100%;
   flex-shrink: 0;
 }
 
