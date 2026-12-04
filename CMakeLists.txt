@@ -89,6 +89,9 @@ set(QGIS_PROVIDERS_LIST
   provider_arcgisfeatureserver
   provider_arcgismapserver
   provider_delimitedtext
+  provider_spatialite
+  provider_virtuallayer
+  provider_wfs
   provider_wms
   provider_wcs
 )
@@ -167,8 +170,10 @@ target_link_options(qgis-js PRIVATE "SHELL: \
 set(MINIMAL_THREAD_POOL_SIZE "4")
 set(MAXIMAL_THREAD_POOL_SIZE "16")
 # QgsApplication::setMaxThreads() hands threadPoolSize() threads to the QThreadPool (see runtime.ts),
-# the extra ones are for dedicated QThreads like the QgsTileDownloadManager worker (WMTS/XYZ tiles)
-set(EXTRA_THREAD_POOL_SIZE "2")
+# the extra ones are for dedicated QThreads: the QgsTileDownloadManager worker (WMTS/XYZ tiles) and
+# one QgsThreadedFeatureDownloader per WFS/OAPIF layer. An exited thread's worker only returns to the
+# pool once the main thread has handled its cleanup, so keep some headroom.
+set(EXTRA_THREAD_POOL_SIZE "4")
 target_link_options(qgis-js PRIVATE "SHELL: \
 -s PTHREAD_POOL_SIZE=\"Math.min(Math.max(((navigator&&navigator.hardwareConcurrency)||${MINIMAL_THREAD_POOL_SIZE}),${MINIMAL_THREAD_POOL_SIZE}),${MAXIMAL_THREAD_POOL_SIZE})+${EXTRA_THREAD_POOL_SIZE}\" \
 -s PTHREAD_POOL_SIZE_STRICT=2 \
