@@ -7,9 +7,14 @@
 #include "./QgsMapRendererJob.hpp"
 
 static emscripten::val QgsMapRendererQImageJob_renderedImage(QgsMapRendererQImageJob &job) {
-  auto image = std::move(job.renderedImage()).convertToFormat(QImage::Format_RGBA8888);
-  return emscripten::val(emscripten::typed_memory_view(
-    image.width() * image.height() * 4, (const unsigned char *)image.constBits()));
+  const QImage image = job.renderedImage().convertToFormat(QImage::Format_RGBA8888);
+  const emscripten::val view = emscripten::val(emscripten::typed_memory_view(
+    static_cast<size_t>(image.width()) * image.height() * 4, image.constBits()));
+  // copy the pixels out of the wasm heap, which is freed afterwards: slice() of a view of the
+  // same type copies the memory in one go instead of converting each element
+  return emscripten::val::global("Uint8ClampedArray")
+    .new_(view["buffer"], view["byteOffset"], view["length"])
+    .call<emscripten::val>("slice");
 }
 
 EMSCRIPTEN_BINDINGS(QgsMapRendererQImageJob) {

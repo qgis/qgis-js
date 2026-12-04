@@ -1,4 +1,4 @@
-import type { QgisApi, QgsMapRendererJob } from "qgis-js";
+import type { QgisApi } from "qgis-js";
 
 import ImageSource, { Options } from "ol/source/Image";
 import ImageWrapper from "ol/Image";
@@ -43,7 +43,7 @@ export class QgisJobDataSource extends ImageSource {
 
   private lastImage: ImageWrapper | null = null;
 
-  private jobs: QgsMapRendererJob[] = [];
+  private jobs: { cancel: () => void }[] = [];
 
   constructor(api: QgisApi, options: QgisJobDataSourceOptions = {}) {
     super({
@@ -72,20 +72,28 @@ export class QgisJobDataSource extends ImageSource {
             pixelRatio,
             this.layerIds,
           );
-          this.jobs.push(job);
+          // the job is deleted once its finished callbacks have run, so it must not be used afterwards
+          let done = false;
+          // set when a newer job replaces this one
+          let superseded = false;
+          const pending = {
+            cancel: () => {
+              superseded = true;
+              if (!done && job.isActive()) job.cancelWithoutBlocking();
+            },
+          };
+          this.jobs.push(pending);
 
           const putRenderedImage = () => {
-            const data = new Uint8ClampedArray(
-              job.renderedImage(),
-            ) as Uint8ClampedArray<ArrayBuffer>;
-            const imageData = new ImageData(data, width, height);
-            ctx!.putImageData(imageData, 0, 0);
+            const data = job.renderedImage();
+            if (data.length !== width * height * 4) return;
+            ctx!.putImageData(new ImageData(data, width, height), 0, 0);
           };
 
           if (this.preview) {
             const schedulePreivew = () => {
               requestAnimationFrame(() => {
-                if (job.isActive()) {
+                if (!done && !superseded && job.isActive()) {
                   // if the preview will be entirely overlaid (e.g. on zooming in), we can skip preview rendering
                   const skipPreviewRendering =
                     this.previewOverlay &&
@@ -155,7 +163,7 @@ export class QgisJobDataSource extends ImageSource {
                   resolve(canvas); // will have no effect if the canvas is already resolved
 
                   // schedule the next preview if necessary and the job is still active
-                  if (!skipPreviewRendering && job.isActive()) {
+                  if (!skipPreviewRendering && !done && job.isActive()) {
                     setTimeout(schedulePreivew, this.previewTimeout);
                   }
                 }
@@ -165,6 +173,18 @@ export class QgisJobDataSource extends ImageSource {
           }
 
           job.finished(() => {
+            done = true;
+
+            // remove the job from the list of pending jobs
+            this.jobs = this.jobs.filter((j) => j !== pending);
+
+            // keep the (partial) image of a replaced job out of the view
+            if (superseded) {
+              resolve(canvas);
+              this.dispatchEvent("jobend");
+              return;
+            }
+
             putRenderedImage();
 
             // store the current canvas to reuse it in upcoming previews
@@ -175,9 +195,6 @@ export class QgisJobDataSource extends ImageSource {
             this.changed();
 
             resolve(canvas); // will have no effect if the canvas is already resolved
-
-            // remove the job from the list of pending jobs
-            this.jobs = this.jobs.filter((j) => j !== job);
 
             this.dispatchEvent("jobend");
           });
@@ -201,14 +218,8 @@ export class QgisJobDataSource extends ImageSource {
   }
 
   public killPendingJobs() {
-    while (this.jobs.length > 0) {
-      const job = this.jobs.pop();
-      if (job && job.isActive()) {
-        new Promise((resolve) => {
-          job.cancelWithoutBlocking();
-          resolve(null);
-        });
-      }
-    }
+    const jobs = this.jobs;
+    this.jobs = [];
+    for (const job of jobs) job.cancel();
   }
 }
