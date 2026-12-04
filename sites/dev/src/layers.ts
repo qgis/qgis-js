@@ -117,13 +117,13 @@ function renderNode(
         for (const legendNode of treeLayer.legendNodes()) {
           const row = document.createElement("div");
           row.className = "legend-item";
-          const icon = legendNode.symbolImage(16);
-          if (icon) {
+          legendNode.symbolImage(16).then((icon) => {
+            if (!icon) return;
             const img = document.createElement("img");
             img.className = "legend-icon";
             img.src = icon;
-            row.appendChild(img);
-          }
+            row.prepend(img);
+          });
           const label = document.createElement("span");
           label.className = "legend-label";
           label.textContent = legendNode.label();
