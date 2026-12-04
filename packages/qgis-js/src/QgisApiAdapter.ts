@@ -10,6 +10,16 @@ import { threadPoolSize } from "./runtime";
 import pLimit from "p-limit";
 import type { LimitFunction } from "p-limit";
 
+// tileData is a view into the wasm heap, which is freed after the callback: copy it right away.
+// slice() of a view of the same type copies the memory in one go instead of converting each element
+function copyPixels(tileData: Uint8Array): Uint8ClampedArray<ArrayBuffer> {
+  return new Uint8ClampedArray(
+    tileData.buffer,
+    tileData.byteOffset,
+    tileData.length,
+  ).slice();
+}
+
 export class QgisApiAdapterImplementation implements QgisApiAdapter {
   private readonly _api: InternalQgisApi;
   private readonly _threadPoolSize: number;
@@ -42,10 +52,11 @@ export class QgisApiAdapterImplementation implements QgisApiAdapter {
           height,
           pixelRatio,
           (tileData) => {
-            const data = new Uint8ClampedArray(
-              tileData,
-            ) as Uint8ClampedArray<ArrayBuffer>;
-            const imageData = new ImageData(data, width, height);
+            const imageData = new ImageData(
+              copyPixels(tileData),
+              width,
+              height,
+            );
             resolve(imageData);
           },
           layerIds,
@@ -72,10 +83,11 @@ export class QgisApiAdapterImplementation implements QgisApiAdapter {
           pixelRatio,
           extentBuffer,
           (tileData) => {
-            const data = new Uint8ClampedArray(
-              tileData,
-            ) as Uint8ClampedArray<ArrayBuffer>;
-            const imageData = new ImageData(data, tileSize, tileSize);
+            const imageData = new ImageData(
+              copyPixels(tileData),
+              tileSize,
+              tileSize,
+            );
             resolve(imageData);
           },
           layerIds,
