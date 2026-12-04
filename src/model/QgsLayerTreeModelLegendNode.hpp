@@ -35,11 +35,14 @@ inline std::string imageToDataUrl(const QImage &image) {
   return "data:image/png;base64," + ba.toBase64().toStdString();
 }
 
+// Waits for WMS legend graphics (GetLegendGraphic) in a nested event loop, so it has to run in a
+// QgisEventLoop::run task.
 inline std::string renderLegendForTree(QgsLayerTree *tree, float dpi) {
   QgsLayerTreeModel model(tree);
 
   QgsLegendSettings settings;
   settings.setTitle("");
+  settings.setSynchronousLegendRequests(true);
 
   QgsRenderContext context;
   context.setScaleFactor(dpi / 25.4);
