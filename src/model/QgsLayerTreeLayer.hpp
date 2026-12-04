@@ -5,6 +5,9 @@
 #include <qgslayertree.h>
 #include <qgslayertreelayer.h>
 
+#include <QPointer>
+
+#include "../api/QgisEventLoop.hpp"
 #include "./QgsLayerTreeGroup.hpp"
 #include "./QgsMapLayer.hpp"
 
@@ -23,12 +26,15 @@ public:
     return emscripten::val::null();
   }
 
-  std::string renderLegend(float dpi) const {
+  emscripten::val renderLegend(float dpi) const {
     auto *treeLayer = asLayer();
-    if (!treeLayer || !treeLayer->layer()) return "";
-    QgsLayerTree tempRoot;
-    tempRoot.addLayer(treeLayer->layer());
-    return renderLegendForTree(&tempRoot, dpi);
+    QPointer<QgsMapLayer> layer = treeLayer ? treeLayer->layer() : nullptr;
+    return QgisEventLoop::run([layer, dpi] {
+      if (!layer) return emscripten::val(std::string());
+      QgsLayerTree tempRoot;
+      tempRoot.addLayer(layer);
+      return emscripten::val(renderLegendForTree(&tempRoot, dpi));
+    });
   }
 
   emscripten::val legendNodes() const {

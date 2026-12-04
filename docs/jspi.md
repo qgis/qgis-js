@@ -10,7 +10,7 @@ This only works if the C++ code follows the rules below. Breaking one of them sh
 
 Only the stack of the Qt main loop (`main()` → `app->exec()` in [`src/qgis-js.cpp`](../src/qgis-js.cpp)) can suspend. A synchronous embind call that reaches a nested event loop throws a `SuspendError`.
 
-API functions that may wait for the network (anything that creates a layer, e.g. `loadProject()` and `loadLayerDefinition()`) queue their work into the main loop with `QgisEventLoop::run` ([`src/api/QgisEventLoop.hpp`](../src/api/QgisEventLoop.hpp)) and return a Promise. The queued tasks run one after another, never nested in each other.
+API functions that may wait for the network (anything that creates a layer, e.g. `loadProject()` and `loadLayerDefinition()`, or downloads legend graphics like `renderLegend()`) queue their work into the main loop with `QgisEventLoop::run` ([`src/api/QgisEventLoop.hpp`](../src/api/QgisEventLoop.hpp)) and return a Promise. The queued tasks run one after another, never nested in each other.
 
 Emscripten functions that always suspend can't be called from a synchronous embind call either: `fsync` is therefore replaced with `fdatasync` in [`src/qgis-js.cpp`](../src/qgis-js.cpp).
 
