@@ -56,6 +56,14 @@ function renderNode(
   if (node.isLayer()) {
     const treeLayer = node as QgsLayerTreeLayer;
     const mapLayer = treeLayer.layer();
+    if (!mapLayer || !mapLayer.isValid()) {
+      name.classList.add("invalid");
+      const errorIcon = document.createElement("span");
+      errorIcon.className = "layer-error-icon";
+      errorIcon.title = mapLayer?.error() || "The layer could not be loaded";
+      errorIcon.textContent = "\u26A0";
+      header.appendChild(errorIcon);
+    }
     if (mapLayer && mapLayer.type() === LayerType.Vector) {
       const vectorLayer = mapLayer as QgsVectorLayer;
       const hasFilter = vectorLayer.subsetString() !== "";
