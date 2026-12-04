@@ -7,6 +7,9 @@ vcpkg_from_github(
     PATCHES
         0001-wasm-blocking-network-request.patch
         0002-wasm-no-user-agent.patch
+        0003-wasm-wfs-network-request.patch
+        0004-wfs-missing-qthread-include.patch
+        0005-wasm-wfs-no-keep-alive-thread.patch
 )
 
 file(REMOVE ${SOURCE_PATH}/cmake/FindQtKeychain.cmake)
@@ -41,9 +44,11 @@ list(APPEND QGIS_OPTIONS -DWITH_QTSERIALPORT:BOOL=OFF)
 list(APPEND QGIS_OPTIONS -DWITH_QTPOSITIONING:BOOL=OFF)
 list(APPEND QGIS_OPTIONS -DWITH_QTWEBENGINE:BOOL=OFF)
 list(APPEND QGIS_OPTIONS -DWITH_AUTH:BOOL=OFF)
-list(APPEND QGIS_OPTIONS -DWITH_SPATIALITE:BOOL=OFF)
 list(APPEND QGIS_OPTIONS -DWITH_ANALYSIS:BOOL=OFF)
 list(APPEND QGIS_OPTIONS -DWITH_QGIS_PROCESS:BOOL=OFF)
+
+# SpatiaLite: spatialite, wfs (WFS/OAPIF) and virtual layer providers
+list(APPEND QGIS_OPTIONS -DWITH_SPATIALITE:BOOL=ON)
 
 # Additional disabled features for WASM/qgis-js
 list(APPEND QGIS_OPTIONS -DWITH_POSTGRESQL:BOOL=OFF)
