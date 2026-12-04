@@ -1,7 +1,7 @@
 {
   "name": "qgis",
   "version": "4.4.0",
-  "port-version": 1,
+  "port-version": 2,
   "homepage": "https://qgis.org",
   "description": "QGIS is a free, open source, cross platform (lin/win/mac) geographical information system (GIS)",
   "dependencies": [
@@ -22,6 +22,13 @@
     "geos",
     {
       "name": "gdal",
+      "default-features": false,
+      "features": [
+        "libspatialite"
+      ]
+    },
+    {
+      "name": "libspatialite",
       "default-features": false
     },
     {

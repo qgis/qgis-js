@@ -1,0 +1,35 @@
+From 45723212f74ece35f89e0a58e0933cd82f4b2604 Mon Sep 17 00:00:00 2001
+From: Michael Schmuki <michael@schmuki.io>
+Date: Thu, 3 Dec 2026 21:49:17 +0100
+Subject: [PATCH] [wasm] Run synchronous WFS/OAPIF requests inline on the main
+ thread
+
+---
+ src/providers/wfs/qgsbasenetworkrequest.cpp | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/src/providers/wfs/qgsbasenetworkrequest.cpp b/src/providers/wfs/qgsbasenetworkrequest.cpp
+index 70b03ab4d1c..a1c0473f18c 100644
+--- a/src/providers/wfs/qgsbasenetworkrequest.cpp
++++ b/src/providers/wfs/qgsbasenetworkrequest.cpp
+@@ -324,7 +324,16 @@ bool QgsBaseNetworkRequest::issueRequest( QNetworkRequest &request, const QByteA
+     waitConditionMutex.unlock();
+   };
+ 
+-  if ( synchronous && QThread::currentThread() == QApplication::instance()->thread() )
++#ifdef __EMSCRIPTEN__
++  // On WebAssembly the browser performs the request on the main thread, so a main thread blocked
++  // waiting for a downloader thread would deadlock. Instead the request is run inline: the nested
++  // event loop yields to the browser (JSPI/Asyncify) until the reply has finished.
++  const bool useDownloaderThread = false;
++#else
++  const bool useDownloaderThread = synchronous && QThread::currentThread() == QApplication::instance()->thread();
++#endif
++
++  if ( useDownloaderThread )
+   {
+     auto downloaderThread = std::make_unique<_DownloaderThread>( downloaderFunction );
+     downloaderThread->start();
+-- 
+2.34.1
+
