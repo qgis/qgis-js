@@ -1,6 +1,7 @@
 import type { QgisApi } from "qgis-js";
 
 import ImageSource, { Options } from "ol/source/Image";
+import type BaseEvent from "ol/events/Event";
 import ImageWrapper from "ol/Image";
 import { getWidth, getHeight, getCenter, containsExtent } from "ol/extent";
 import {
@@ -33,6 +34,9 @@ export interface QgisJobDataSourceOptions extends Options {
   previewOverlay?: boolean;
 }
 
+/**
+ * Fires `jobstart` when it starts a render job and `jobend` once none of its jobs is running anymore.
+ */
 export class QgisJobDataSource extends ImageSource {
   protected api: QgisApi;
   protected layerIds: string[] | undefined;
@@ -181,7 +185,7 @@ export class QgisJobDataSource extends ImageSource {
             // keep the (partial) image of a replaced job out of the view
             if (superseded) {
               resolve(canvas);
-              this.dispatchEvent("jobend");
+              this.dispatchJobEnd();
               return;
             }
 
@@ -196,7 +200,7 @@ export class QgisJobDataSource extends ImageSource {
 
             resolve(canvas); // will have no effect if the canvas is already resolved
 
-            this.dispatchEvent("jobend");
+            this.dispatchJobEnd();
           });
         });
       },
@@ -215,6 +219,19 @@ export class QgisJobDataSource extends ImageSource {
       typeof options.previewOverlay !== "undefined"
         ? options.previewOverlay
         : true;
+  }
+
+  // OL keeps listening to an image that a newer one replaced: once the old image has loaded, the
+  // source would no longer count as loading (and the map would fire loadend) while the new one
+  // still loads
+  protected override handleImageChange(event: BaseEvent) {
+    if (event.target !== this.image) return;
+    super.handleImageChange(event);
+  }
+
+  private dispatchJobEnd() {
+    // a replaced job can finish while the job that replaced it is still running
+    if (this.jobs.length === 0) this.dispatchEvent("jobend");
   }
 
   public killPendingJobs() {
