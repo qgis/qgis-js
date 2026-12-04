@@ -50,15 +50,14 @@ This project is a work in progress. Currently it provides the following features
   - JavaScript/TypeScript API to interact QGIS core
 - Loading of QGIS projects
 - Non-blocking rendering of QGIS maps/tiles to [ImageData](https://developer.mozilla.org/en-US/docs/Web/API/ImageData?retiredLocale=de)
-- Network-based layers: WMS, WMTS, XYZ, WCS, vector tiles and remote COG/FlatGeobuf (the servers have to send CORS headers; remote files also need range requests without compression)
+- Network-based layers: WMS, WMTS, XYZ, WCS, vector tiles, WFS, OGC API Features, ArcGIS FeatureServer/MapServer and remote COG/FlatGeobuf/COPC files
 - Optional [OpenLayers](https://openlayers.org/) integration
 
 ## Limitations
 
 Compared to the native build of QGIS, there are various limitations:
 
-- The API surface is very limited at the moment
-- Some network-based layers are not supported yet: WFS, OGC API Features, ArcGIS FeatureServer/MapServer and COPC
+- The API surface is limited at the moment
 - No Python (PyQGIS) available
 - No Qt GUI provided
 - Some providers that need to communicate with a server using sockets will probably never work without proxies (e.g. PostgreSQL)
