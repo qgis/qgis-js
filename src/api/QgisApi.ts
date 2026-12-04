@@ -181,6 +181,7 @@ export interface CommonQgisApi extends QgisModelConstructors {
    * @param height - The height of the image.
    * @param pixelRatio - The optional pixel ratio of the image which defaults to 1.
    * @returns A QgsMapRendererParallelJob object that can be used to monitor the rendering progress and to retrieve preview images.
+   * The job is deleted once its `finished` callbacks have returned: don't use it afterwards.
    */
   renderJob(
     srid: string,
@@ -285,7 +286,7 @@ export interface InternalQgisApi extends CommonQgisApi {
     width: number,
     height: number,
     pixelRatio: number,
-    callback: (tileData: ArrayBufferLike) => void,
+    callback: (tileData: Uint8Array) => void,
     layerIds?: string[],
   ): void;
   renderXYZTile(
@@ -295,7 +296,7 @@ export interface InternalQgisApi extends CommonQgisApi {
     tileSize: number,
     pixelRatio: number,
     extentBuffer: number,
-    callback: (tileData: ArrayBufferLike) => void,
+    callback: (tileData: Uint8Array) => void,
     layerIds?: string[],
   ): number;
   mapThemes(): any;

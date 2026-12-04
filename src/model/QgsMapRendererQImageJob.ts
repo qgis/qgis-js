@@ -7,8 +7,8 @@ import { QgsMapRendererJob } from "./QgsMapRendererJob";
  */
 export interface QgsMapRendererQImageJob extends QgsMapRendererJob {
   /**
-   * Returns the (preview or final) rendered image as a byte array
-   * @returns The rendered image as an emscripten typed_memory_view.
+   * Returns the (preview or final) rendered image as RGBA pixels
+   * @returns A copy of the rendered image, ready for `new ImageData(pixels, width, height)`.
    */
-  renderedImage(): ArrayBufferLike;
+  renderedImage(): Uint8ClampedArray<ArrayBuffer>;
 }

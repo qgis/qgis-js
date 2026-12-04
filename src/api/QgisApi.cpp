@@ -263,8 +263,16 @@ QgsMapRendererParallelJob *QgisApi_renderJob(
   // END optimizations
 
   QgsMapRendererParallelJob *job = new QgsMapRendererParallelJob(mapSettings);
+  // deleted once its finished callbacks have run, like the jobs of renderImage() and renderXYZTile()
+  QObject::connect(job, &QgsMapRendererJob::finished, job, &QObject::deleteLater);
 
-  job->start();
+  if (mapSettings.hasValidSettings()) {
+    job->start();
+  } else {
+    // start() would emit finished right away, before JS can register its callbacks
+    QMetaObject::invokeMethod(
+      job, [job] { job->start(); }, Qt::QueuedConnection);
+  }
 
   return job;
 }
