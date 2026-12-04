@@ -186,8 +186,8 @@ export function layersControl(
     downloadIcon.className = "layers-download";
     downloadIcon.title = "Download legend as PNG";
     downloadIcon.textContent = "\u2630";
-    downloadIcon.addEventListener("click", () => {
-      const dataUrl = api.renderLegend(300);
+    downloadIcon.addEventListener("click", async () => {
+      const dataUrl = await api.renderLegend(300);
       if (!dataUrl) return;
       const link = document.createElement("a");
       link.href = dataUrl;

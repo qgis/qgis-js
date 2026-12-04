@@ -4,6 +4,9 @@
 
 #include <qgslayertreegroup.h>
 
+#include <QPointer>
+
+#include "../api/QgisEventLoop.hpp"
 #include "./QgsLayerTreeModelLegendNode.hpp"
 #include "./QgsLayerTreeNode.hpp"
 
@@ -47,12 +50,14 @@ public:
     if (auto *group = asGroup()) group->setIsMutuallyExclusive(exclusive);
   }
 
-  std::string renderLegend(float dpi) const {
-    auto *group = asGroup();
-    if (!group) return "";
-    QgsLayerTree tempRoot;
-    tempRoot.addChildNode(group->clone());
-    return renderLegendForTree(&tempRoot, dpi);
+  emscripten::val renderLegend(float dpi) const {
+    QPointer<QgsLayerTreeGroup> group = asGroup();
+    return QgisEventLoop::run([group, dpi] {
+      if (!group) return emscripten::val(std::string());
+      QgsLayerTree tempRoot;
+      tempRoot.addChildNode(group->clone());
+      return emscripten::val(renderLegendForTree(&tempRoot, dpi));
+    });
   }
 
 private:

@@ -163,10 +163,14 @@ export interface CommonQgisApi extends QgisModelConstructors {
   /**
    * Renders the full project legend as a PNG image.
    *
+   * Like {@link CommonQgisApi.loadProject}, rendering runs in the Qt event loop, so that
+   * legend graphics of WMS layers (GetLegendGraphic) can be downloaded.
+   *
    * @param dpi - The DPI for rendering the legend.
-   * @returns A base64 data URL of the legend PNG, or an empty string if the legend is empty.
+   * @param layerIds - Optional IDs of the layers to include. Defaults to the whole layer tree.
+   * @returns A promise of a base64 data URL of the legend PNG, or an empty string if the legend is empty.
    */
-  renderLegend(dpi: number, layerIds?: string[]): string;
+  renderLegend(dpi: number, layerIds?: string[]): Promise<string>;
 
   /**
    * Renders an image of the loaded project and provides a QgsMapRendererParallelJob object to monitor the rendering progress and to retrieve preview images.
