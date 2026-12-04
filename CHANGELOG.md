@@ -18,13 +18,13 @@ This document describes changes between tagged qgis-js versions
 - Support for SpatiaLite and virtual layers (#85)
 - Added `defaultViewExtent()` and `QgsRectangle.isEmpty()`
 - Added `QgsMapLayer.error()`, why a layer couldn't be loaded
-- `renderLegend()` includes the legend graphics of WMS layers (GetLegendGraphic) instead of a placeholder
+- `renderLegend()` and `QgsLayerTreeModelLegendNode.symbolImage()` include the legend graphics of WMS layers (GetLegendGraphic) instead of a placeholder
 - Deprecated `QgsMapRendererJob.cancel()`, which now behaves like `cancelWithoutBlocking()`
 - Fixed a memory leak: the jobs of `renderJob()` were never deleted
 - `QgisJobDataSource` no longer draws the partial image of a cancelled job
 - Breaking changes:
   - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
-  - `loadProject()`, `loadLayerDefinition()` and `renderLegend()` (also of `QgsLayerTreeGroup` and `QgsLayerTreeLayer`) return Promises
+  - `loadProject()`, `loadLayerDefinition()`, `renderLegend()` (also of `QgsLayerTreeGroup` and `QgsLayerTreeLayer`) and `QgsLayerTreeModelLegendNode.symbolImage()` return Promises
   - `QgsMapLayer.isValid()` returns whether QGIS could load the layer, not only whether the layer exists
   - Jobs returned by `renderJob()` are deleted once their `finished` callbacks have returned
   - `renderedImage()` returns a copy of the pixels as `Uint8ClampedArray`

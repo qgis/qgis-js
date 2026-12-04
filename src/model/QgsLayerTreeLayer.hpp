@@ -41,9 +41,13 @@ public:
     emscripten::val result = emscripten::val::array();
     auto *treeLayer = asLayer();
     if (!treeLayer || !treeLayer->layer() || !treeLayer->layer()->legend()) return result;
-    qDeleteAll(legendNodesCache());
-    legendNodesCache() = treeLayer->layer()->legend()->createLayerTreeModelLegendNodes(treeLayer);
-    for (auto *node : legendNodesCache()) {
+    for (const auto &node : legendNodesCache())
+      delete node.data();
+    legendNodesCache().clear();
+    for (auto *node : treeLayer->layer()->legend()->createLayerTreeModelLegendNodes(treeLayer)) {
+      // deleted with the layer tree node, e.g. when another project is loaded
+      node->setParent(treeLayer);
+      legendNodesCache().append(node);
       result.call<void>("push", LegendNode(node));
     }
     return result;
