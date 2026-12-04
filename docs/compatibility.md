@@ -17,6 +17,19 @@ In order to use SharedArrayBuffer a secure cross-origin context is required. Thi
 
 Alternativley one can use [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) to set the headers through a service worker. This makes it possible to use qgis-js for example on GitHub pages.
 
+## Network-based layers
+
+qgis-js makes its requests with the browser's `fetch`/`XMLHttpRequest`, so the browser's rules for cross-origin requests apply to every server a project uses (WMS, tile servers, remote files, ...):
+
+- **CORS:** the server has to allow cross-origin requests (`Access-Control-Allow-Origin`). Otherwise the browser blocks the response and the layer stays empty.
+- **No preflight:** a request with a header that isn't [CORS-safelisted](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_request_header) needs a preflight `OPTIONS` request, which many map servers reject. qgis-js therefore sends no `User-Agent`. Headers configured in a layer's data source or in an authentication configuration still trigger a preflight.
+- **Remote files** (COG and FlatGeobuf through GDAL's `/vsicurl/`, COPC) are read with range requests (`Range: bytes=a-b`, CORS-safelisted):
+  - the server has to support range requests
+  - the server must not compress range responses, otherwise the byte offsets refer to the compressed data
+  - the file size is read from `Content-Range`, if the server exposes it (`Access-Control-Expose-Headers: Content-Range`); otherwise a `HEAD` request and range probes find it
+
+See [docs/jspi.md](jspi.md) for how qgis-js waits for network replies without blocking the browser.
+
 ## Content Security Policy (CSP)
 
 qgis-js runs under a strict [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/script-src) which does **not** allow `unsafe-eval`:

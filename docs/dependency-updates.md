@@ -117,10 +117,11 @@ to compile.
   actions are pinned to a release tag where one exists;
   `pierotofy/set-swap-space` is pinned to a `master` commit SHA, since its only
   tag (v1.0, 2021) predates a fix the workflow relies on.
-- **vcpkg overlay ports other than `qgis`** (`json-c`, `libspatialindex` in
-  `build/vcpkg-ports/`) are independently version-pinned C++ dependencies,
-  not npm packages, so `pnpm update` doesn't touch them and they aren't in
-  `engines.json` either. Both pins are deliberate, not staleness:
+- **vcpkg overlay ports other than `qgis`** (`json-c`, `libspatialindex`,
+  `gdal`, `libspatialite` in `build/vcpkg-ports/`) are independently
+  version-pinned C++ dependencies, not npm packages, so `pnpm update` doesn't
+  touch them and they aren't in `engines.json` either. A vcpkg update leaves
+  them at their old version. The pins are deliberate, not staleness:
   - `json-c` carries the `-DBUILD_APPS=OFF` workaround for the emsdk 5.0.7
     `-Werror` break, see [engine-updates.md](engine-updates.md) — though
     vcpkg's registry has since moved to json-c 0.19, which appears to have
@@ -137,6 +138,19 @@ libspatialindex >= 2.1`, see
     apparently-redundant (its portfile has no other customization vs. the
     registry copy, which reads as "dead weight" if you don't check the
     version ceiling QGIS enforces) broke the build and had to be reverted.
+  - `gdal` is a copy of the registry port plus `vsicurl-fetch.patch`, a
+    `fetch`-based `/vsicurl/` handler (GDAL is built without curl). On a
+    vcpkg update, copy the registry port again and add the patch back to
+    `PATCHES` (marked `qgis-js:`); drop the overlay once the handler is
+    upstream.
+  - `libspatialite` is a copy of the registry port with these changes:
+    - `vcpkg.json`: `proj` without default features (its `net` feature pulls
+      in curl and OpenSSL) and no `libxml2` dependency
+    - `portfile.cmake` (marked `qgis-js:`): no libxml2, no built-in EPSG
+      dataset, and no `mod_spatialite` (in a static-only build it overwrites
+      `libspatialite.a`, which leaves `spatialite_init_ex` undefined)
+
+    Same procedure on a vcpkg update.
 
 ## Required repository setup
 
