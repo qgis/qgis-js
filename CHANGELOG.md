@@ -17,10 +17,12 @@ This document describes changes between tagged qgis-js versions
   - WFS and OGC API Features (#85)
 - Support for SpatiaLite and virtual layers (#85)
 - Added `defaultViewExtent()` and `QgsRectangle.isEmpty()`
+- Added `QgsMapLayer.error()`, why a layer couldn't be loaded
 - Deprecated `QgsMapRendererJob.cancel()`, which now behaves like `cancelWithoutBlocking()`
 - Breaking changes:
   - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
   - `loadProject()` and `loadLayerDefinition()` return Promises
+  - `QgsMapLayer.isValid()` returns whether QGIS could load the layer, not only whether the layer exists
 
 ## 4.2.3 (1. October 2026)
 

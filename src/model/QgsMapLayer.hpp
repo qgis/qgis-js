@@ -3,6 +3,8 @@
 #include <optional>
 #include <string>
 
+#include <qgsdataprovider.h>
+#include <qgserror.h>
 #include <qgsexpressioncontext.h>
 #include <qgsexpressioncontextutils.h>
 #include <qgsmaplayer.h>
@@ -31,7 +33,14 @@ public:
   virtual ~MapLayer() = default;
 
   bool isValid() const {
-    return _layer != nullptr;
+    return _layer != nullptr && _layer->isValid();
+  }
+
+  std::string error() const {
+    if (!_layer) return "";
+    QgsError error = _layer->error();
+    if (error.isEmpty() && _layer->dataProvider()) error = _layer->dataProvider()->error();
+    return error.message(QgsErrorMessage::Text).toStdString();
   }
 
   int type() const {
@@ -187,6 +196,7 @@ EMSCRIPTEN_BINDINGS(QgsMapLayer) {
   emscripten::class_<MapLayer>("QgsMapLayer")
     .constructor<>()
     .function("isValid", &MapLayer::isValid)
+    .function("error", &MapLayer::error)
     .function("type", &MapLayer::type)
     .function("id", &MapLayer::id)
     .function("crs", &MapLayer::crs)
