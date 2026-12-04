@@ -1,0 +1,24 @@
+From 7695baab1f7a40e9f108727df5624f7e29ea9c48 Mon Sep 17 00:00:00 2001
+From: Michael Schmuki <michael@schmuki.io>
+Date: Thu, 3 Dec 2026 22:14:14 +0100
+Subject: [PATCH] [wfs] Add missing QThread include
+
+---
+ src/providers/wfs/qgsbasenetworkrequest.h | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/providers/wfs/qgsbasenetworkrequest.h b/src/providers/wfs/qgsbasenetworkrequest.h
+index c989d101a4a..5cc685d4c65 100644
+--- a/src/providers/wfs/qgsbasenetworkrequest.h
++++ b/src/providers/wfs/qgsbasenetworkrequest.h
+@@ -23,6 +23,7 @@
+ #include <QNetworkReply>
+ #include <QNetworkRequest>
+ #include <QObject>
++#include <QThread>
+ #include <QUrl>
+ 
+ //! Abstract base class for a WFS request.
+-- 
+2.34.1
+

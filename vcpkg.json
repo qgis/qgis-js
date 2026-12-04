@@ -20,9 +20,13 @@
     {
       "name": "gdal",
       "default-features": false,
-      "features": ["geos", "sqlite3"]
+      "features": ["geos", "libspatialite", "sqlite3"]
     },
     "libspatialindex",
+    {
+      "name": "libspatialite",
+      "default-features": false
+    },
     "expat",
     {
       "name": "libzip",

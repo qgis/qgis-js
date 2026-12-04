@@ -1,0 +1,32 @@
+From a8d7b9987526fcb280088563db1b9b4de128bd53 Mon Sep 17 00:00:00 2001
+From: Michael Schmuki <michael@schmuki.io>
+Date: Thu, 3 Dec 2026 23:39:29 +0100
+Subject: [PATCH] [wasm] Don't start the WFS cache keep-alive thread
+
+---
+ src/providers/wfs/qgscachedirectorymanager.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/providers/wfs/qgscachedirectorymanager.cpp b/src/providers/wfs/qgscachedirectorymanager.cpp
+index da8cacf2892..b216f5683ff 100644
+--- a/src/providers/wfs/qgscachedirectorymanager.cpp
++++ b/src/providers/wfs/qgscachedirectorymanager.cpp
+@@ -196,11 +196,14 @@ std::unique_ptr<QSharedMemory> QgsCacheDirectoryManager::createAndAttachSHM()
+ 
+ void QgsCacheDirectoryManager::init()
+ {
+-#if not defined( Q_OS_ANDROID )
++#if not defined( Q_OS_ANDROID ) && not defined( __EMSCRIPTEN__ )
+   auto sharedMemory = createAndAttachSHM();
+   mKeepAliveWorks = sharedMemory.get() != nullptr;
+   sharedMemory.reset();
+ #else
++  // Android: no shared memory. WebAssembly: a single process whose in-memory file system doesn't
++  // outlive it, so there are no other instances to signal, and the keep-alive QThread would take
++  // one of the few pthread pool workers.
+   mKeepAliveWorks = false;
+ #endif
+ 
+-- 
+2.34.1
+
