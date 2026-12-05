@@ -1,0 +1,38 @@
+diff --git a/src/core/raster/qgsrasterdrawer.cpp b/src/core/raster/qgsrasterdrawer.cpp
+index a836d99..56423b9 100644
+--- a/src/core/raster/qgsrasterdrawer.cpp
++++ b/src/core/raster/qgsrasterdrawer.cpp
+@@ -79,6 +79,8 @@ void QgsRasterDrawer::draw( QPainter *p, QgsRasterViewPort *viewPort, const QgsM
+ 
+   std::unique_ptr< QgsRasterBlock > block;
+ 
++  const bool renderPartialOutput = feedback && feedback->renderPartialOutput();
++
+   // readNextRasterPart calcs and resets  nCols, nRows, topLeftCol, topLeftRow
+   while ( mIterator->readNextRasterPart( bandNumber, nCols, nRows, block, topLeftCol, topLeftRow ) )
+   {
+@@ -112,7 +114,7 @@ void QgsRasterDrawer::draw( QPainter *p, QgsRasterViewPort *viewPort, const QgsM
+       }
+     }
+ 
+-    if ( feedback && feedback->renderPartialOutput() )
++    if ( renderPartialOutput )
+     {
+       // there could have been partial preview written before
+       // so overwrite anything with the resulting image.
+@@ -122,10 +124,14 @@ void QgsRasterDrawer::draw( QPainter *p, QgsRasterViewPort *viewPort, const QgsM
+ 
+     drawImage( p, viewPort, img, topLeftCol, topLeftRow, qgsMapToPixel );
+ 
+-    if ( feedback && feedback->renderPartialOutput() )
++    if ( renderPartialOutput )
+     {
+       // go back to the default composition mode
+       p->setCompositionMode( QPainter::CompositionMode_SourceOver );
++
++      // A preview redraws the whole view from cached data (e.g. QgsTileCache), with the source
++      // composition mode: once a part is final, a preview would erase what is no longer cached
++      feedback->setRenderPartialOutput( false );
+     }
+ 
+     // OK this does not matter much anyway as the tile size quite big so most of the time

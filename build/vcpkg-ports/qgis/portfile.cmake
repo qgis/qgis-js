@@ -10,6 +10,7 @@ vcpkg_from_github(
         0003-wasm-wfs-network-request.patch
         0004-wfs-missing-qthread-include.patch
         0005-wasm-wfs-no-keep-alive-thread.patch
+        0006-raster-preview-keeps-finished-parts.patch
 )
 
 file(REMOVE ${SOURCE_PATH}/cmake/FindQtKeychain.cmake)

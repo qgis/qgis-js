@@ -1,7 +1,7 @@
 {
   "name": "qgis",
   "version": "4.4.0",
-  "port-version": 2,
+  "port-version": 3,
   "homepage": "https://qgis.org",
   "description": "QGIS is a free, open source, cross platform (lin/win/mac) geographical information system (GIS)",
   "dependencies": [
