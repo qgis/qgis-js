@@ -21,6 +21,7 @@ This document describes changes between tagged qgis-js versions
 - `renderLegend()` and `QgsLayerTreeModelLegendNode.symbolImage()` include the legend graphics of WMS layers (GetLegendGraphic) instead of a placeholder
 - Deprecated `QgsMapRendererJob.cancel()`, which now behaves like `cancelWithoutBlocking()`
 - Fixed a memory leak: the jobs of `renderJob()` were never deleted
+- Patched QGIS: render jobs larger than 2000 pixels could end with holes in tiled layers (WMTS/XYZ), as a preview overwrote finished parts with tiles no longer in the tile cache
 - `QgisJobDataSource` no longer draws the partial image of a cancelled job
 - `QgisCanvasDataSource` and `QgisJobDataSource` count as loading until their newest image is rendered: the map's `loadend` and `jobend` fired as soon as a replaced image was done
 - `QgisJobDataSource` spaces the previews of large images further apart, so they block the main thread less (new option `previewCostFactor`, 0 restores the fixed `previewTimeout`)
