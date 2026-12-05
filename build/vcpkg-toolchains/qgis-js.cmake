@@ -32,7 +32,8 @@ endif()
 
 # Flags for all ports and qgis-js
 # TODO reenable -msimd128
-set(QGIS_JS_FLAGS "-pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm")
+# standard Wasm exception handling (exnref) instead of the legacy try/catch instructions
+set(QGIS_JS_FLAGS "-pthread -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=0 -sSUPPORT_LONGJMP=wasm")
 set(CMAKE_C_FLAGS_INIT   "${CMAKE_C_FLAGS_INIT} ${QGIS_JS_FLAGS}")
 set(CMAKE_CXX_FLAGS_INIT "${CMAKE_CXX_FLAGS_INIT} ${QGIS_JS_FLAGS}")
 

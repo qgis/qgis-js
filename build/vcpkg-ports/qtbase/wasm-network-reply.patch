@@ -1,0 +1,195 @@
+diff --git a/src/network/access/qnetworkreplywasmimpl.cpp b/src/network/access/qnetworkreplywasmimpl.cpp
+index 55b3a031..3760df44 100644
+--- a/src/network/access/qnetworkreplywasmimpl.cpp
++++ b/src/network/access/qnetworkreplywasmimpl.cpp
+@@ -128,9 +128,8 @@ void QNetworkReplyWasmImpl::close()
+ {
+     Q_D(QNetworkReplyWasmImpl);
+ 
+-    if (!d->m_fetch)
++    if (!d->closeFetch())
+         return;
+-    emscripten_fetch_close(d->m_fetch);
+     if (d->state != QNetworkReplyPrivate::Aborted &&
+         d->state != QNetworkReplyPrivate::Finished &&
+         d->state != QNetworkReplyPrivate::Idle) {
+@@ -138,7 +137,32 @@ void QNetworkReplyWasmImpl::close()
+             d->setCanceled();
+     }
+     QNetworkReply::close();
+-    d->m_fetch = nullptr;
++}
++
++bool QNetworkReplyWasmImplPrivate::closeFetch()
++{
++    if (!m_fetchContext)
++        return false;
++    emscripten_fetch_t *fetch = nullptr;
++    {
++        // Whoever takes m_fetch closes the fetch: this reply, or the success and
++        // error callbacks once the fetch is done (they run on the main thread).
++        std::scoped_lock lock{ m_fetchContext->mutex };
++        fetch = m_fetch;
++        m_fetch = nullptr;
++    }
++    if (!fetch)
++        return false;
++    // The fetch is created on and owned by the main thread (see doSendRequest),
++    // so it must be closed there. Closing it from a worker thread cannot find the
++    // XHR handle and frees the fetch struct while the main thread still uses it.
++    qwasmglobal::runOnMainThreadAsync([fetch]() { emscripten_fetch_close(fetch); });
++    return true;
++}
++
++bool QNetworkReplyWasmImplPrivate::isDone() const
++{
++    return state == QNetworkReplyPrivate::Aborted || state == QNetworkReplyPrivate::Finished;
+ }
+ 
+ void QNetworkReplyWasmImpl::abort()
+@@ -528,14 +552,27 @@ void QNetworkReplyWasmImplPrivate::downloadSucceeded(emscripten_fetch_t *fetch)
+     } else if (fetchContext->state == FetchContext::State::SENT) {
+         const auto reply = fetchContext->reply;
+         if (reply->state != QNetworkReplyPrivate::Aborted) {
++            int status = fetch->status;
+             QByteArray statusText(fetch->statusText);
+-            reply->setStatusCode(fetch->status, statusText);
+             QByteArray buffer(fetch->data, fetch->numBytes);
+-            reply->dataReceived(buffer);
+-            reply->setReplyFinished();
++            // Fetch callbacks run on the main thread, the reply may live on another thread
++            // that connects to its signals only after get() has returned: finish the reply
++            // on its own thread.
++            QMetaObject::invokeMethod(reply->q_func(), [reply, status, statusText, buffer]() {
++                if (reply->isDone())
++                    return;
++                reply->setStatusCode(status, statusText);
++                reply->dataReceived(buffer);
++                reply->setReplyFinished();
++            }, Qt::QueuedConnection);
+         }
+-        reply->m_fetch = nullptr;
+         fetchContext->state = FetchContext::State::FINISHED;
++        const bool ownsFetch = reply->m_fetch == fetch;
++        if (ownsFetch)
++            reply->m_fetch = nullptr;
++        lock.unlock();
++        if (ownsFetch)
++            emscripten_fetch_close(fetch); // frees the fetch struct, its data and the XHR
+     }
+ }
+ 
+@@ -558,29 +595,43 @@ void QNetworkReplyWasmImplPrivate::setStatusCode(int status, const QByteArray &s
+ void QNetworkReplyWasmImplPrivate::stateChange(emscripten_fetch_t *fetch)
+ {
+     const auto fetchContext = static_cast<FetchContext*>(fetch->userData);
++    // The reply may be destroyed on its own thread while this callback runs on the main thread.
++    std::scoped_lock lock{ fetchContext->mutex };
+     const auto reply = fetchContext->reply;
+-    if (reply && reply->state != QNetworkReplyPrivate::Aborted) {
+-        if (fetch->readyState == /*HEADERS_RECEIVED*/ 2) {
+-            size_t headerLength = emscripten_fetch_get_response_headers_length(fetch);
+-            QByteArray str(headerLength, Qt::Uninitialized);
+-            emscripten_fetch_get_response_headers(fetch, str.data(), str.size());
+-            reply->headersReceived(str);
+-        }
++    if (!reply || fetchContext->state != FetchContext::State::SENT
++        || reply->state == QNetworkReplyPrivate::Aborted) {
++        return;
++    }
++    if (fetch->readyState == /*HEADERS_RECEIVED*/ 2) {
++        size_t headerLength = emscripten_fetch_get_response_headers_length(fetch);
++        QByteArray str(headerLength, Qt::Uninitialized);
++        emscripten_fetch_get_response_headers(fetch, str.data(), str.size());
++        QMetaObject::invokeMethod(reply->q_func(), [reply, str]() {
++            if (!reply->isDone())
++                reply->headersReceived(str);
++        }, Qt::QueuedConnection);
+     }
+ }
+ 
+ void QNetworkReplyWasmImplPrivate::downloadProgress(emscripten_fetch_t *fetch)
+ {
+     const auto fetchContext = static_cast<FetchContext*>(fetch->userData);
++    // The reply may be destroyed on its own thread while this callback runs on the main thread.
++    std::scoped_lock lock{ fetchContext->mutex };
+     const auto reply = fetchContext->reply;
+-    if (reply && reply->state != QNetworkReplyPrivate::Aborted) {
+-        if (fetch->status < 400) {
+-            uint64_t bytes = fetch->dataOffset + fetch->numBytes;
+-            uint64_t tBytes = fetch->totalBytes; // totalBytes can be 0 if server not reporting content length
+-            if (tBytes == 0)
+-                tBytes = bytes;
+-            reply->emitDataReadProgress(bytes, tBytes);
+-        }
++    if (!reply || fetchContext->state != FetchContext::State::SENT
++        || reply->state == QNetworkReplyPrivate::Aborted) {
++        return;
++    }
++    if (fetch->status < 400) {
++        uint64_t bytes = fetch->dataOffset + fetch->numBytes;
++        uint64_t tBytes = fetch->totalBytes; // totalBytes can be 0 if server not reporting content length
++        if (tBytes == 0)
++            tBytes = bytes;
++        QMetaObject::invokeMethod(reply->q_func(), [reply, bytes, tBytes]() {
++            if (!reply->isDone())
++                reply->emitDataReadProgress(bytes, tBytes);
++        }, Qt::QueuedConnection);
+     }
+ }
+ 
+@@ -599,21 +650,34 @@ void QNetworkReplyWasmImplPrivate::downloadFailed(emscripten_fetch_t *fetch)
+     } else if (fetchContext->state == FetchContext::State::SENT) {
+         const auto reply = fetchContext->reply;
+         if (reply->state != QNetworkReplyPrivate::Aborted) {
++            int status = fetch->status;
+             QString reasonStr;
+-            if (fetch->status > 600)
++            if (status > 600)
+                 reasonStr = QStringLiteral("Operation canceled");
+             else
+                 reasonStr = QString::fromUtf8(fetch->statusText);
+             QByteArray statusText(fetch->statusText);
+-            reply->setStatusCode(fetch->status, statusText);
+             QByteArray buffer(fetch->data, fetch->numBytes);
+-            reply->dataReceived(buffer);
+-            reply->emitReplyError(reply->statusCodeFromHttp(fetch->status, reply->request.url()),
+-                                  reasonStr);
+-            reply->setReplyFinished();
++            QNetworkReply::NetworkError error =
++                reply->statusCodeFromHttp(status, reply->request.url());
++            // Finish the reply on its own thread, see downloadSucceeded.
++            QMetaObject::invokeMethod(reply->q_func(),
++                                      [reply, status, statusText, buffer, error, reasonStr]() {
++                if (reply->isDone())
++                    return;
++                reply->setStatusCode(status, statusText);
++                reply->dataReceived(buffer);
++                reply->emitReplyError(error, reasonStr);
++                reply->setReplyFinished();
++            }, Qt::QueuedConnection);
+         }
+-        reply->m_fetch = nullptr;
+         fetchContext->state = FetchContext::State::FINISHED;
++        const bool ownsFetch = reply->m_fetch == fetch;
++        if (ownsFetch)
++            reply->m_fetch = nullptr;
++        lock.unlock();
++        if (ownsFetch)
++            emscripten_fetch_close(fetch); // frees the fetch struct, its data and the XHR
+     }
+ }
+ 
+diff --git a/src/network/access/qnetworkreplywasmimpl_p.h b/src/network/access/qnetworkreplywasmimpl_p.h
+index cc9408fc..7d5fb0ec 100644
+--- a/src/network/access/qnetworkreplywasmimpl_p.h
++++ b/src/network/access/qnetworkreplywasmimpl_p.h
+@@ -138,6 +138,8 @@ public:
+     FetchContext *m_fetchContext;
+     void setReplyFinished();
+     void setCanceled();
++    bool closeFetch();
++    bool isDone() const;
+ 
+     Q_DECLARE_PUBLIC(QNetworkReplyWasmImpl)
+ };

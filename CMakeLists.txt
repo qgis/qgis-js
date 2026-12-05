@@ -65,8 +65,8 @@ set(QGISJS_SOURCES
 qt_add_executable(qgis-js MANUAL_FINALIZATION ${QGISJS_SOURCES})
 
 
-target_compile_options(qgis-js PRIVATE "-fwasm-exceptions")
-target_link_options(qgis-js PRIVATE "-fwasm-exceptions")
+target_compile_options(qgis-js PRIVATE "-fwasm-exceptions" "-sWASM_LEGACY_EXCEPTIONS=0")
+target_link_options(qgis-js PRIVATE "-fwasm-exceptions" "-sWASM_LEGACY_EXCEPTIONS=0")
 
 # TODO reenable -msimd128
 # target_compile_options(qgis-js PRIVATE "-msimd128")

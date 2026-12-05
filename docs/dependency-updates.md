@@ -118,7 +118,7 @@ to compile.
   `pierotofy/set-swap-space` is pinned to a `master` commit SHA, since its only
   tag (v1.0, 2021) predates a fix the workflow relies on.
 - **vcpkg overlay ports other than `qgis`** (`json-c`, `libspatialindex`,
-  `gdal`, `libspatialite` in `build/vcpkg-ports/`) are independently
+  `gdal`, `libspatialite`, `qtbase` in `build/vcpkg-ports/`) are independently
   version-pinned C++ dependencies, not npm packages, so `pnpm update` doesn't
   touch them and they aren't in `engines.json` either. A vcpkg update leaves
   them at their old version. The pins are deliberate, not staleness:
@@ -151,6 +151,22 @@ libspatialindex >= 2.1`, see
       `libspatialite.a`, which leaves `spatialite_init_ex` undefined)
 
     Same procedure on a vcpkg update.
+
+  - `qtbase` is a copy of the registry port (`port-version` bumped) with
+    these changes in `portfile.cmake` (marked `qgis-js`):
+    - `wasm-network-reply.patch`: `QNetworkReply` signals are delivered on the
+      reply's own thread (QGIS connects to `finished()` only after `get()`
+      returned, a fast response was lost and the request hung), fetches are
+      closed on the main thread, and closed once done (Qt 6.11 leaked every
+      response). Upstream in Qt `dev` (bcf4147964, 874872db00), expected in
+      Qt 6.12.2.
+    - `FEATURE_wasm_exceptions` and `FEATURE_wasm_jspi`, which qgis-js builds
+      with anyway.
+
+    Unlike the other overlays this one **must** be re-copied on every vcpkg
+    update (re-apply both changes), since all other Qt modules move with the
+    baseline. Drop it once the baseline ships a Qt with the fix; keep the two
+    feature options then (e.g. via the triplet).
 
 ## Required repository setup
 
