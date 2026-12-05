@@ -263,8 +263,16 @@ QgsMapRendererParallelJob *QgisApi_renderJob(
   // END optimizations
 
   QgsMapRendererParallelJob *job = new QgsMapRendererParallelJob(mapSettings);
+  // deleted once its finished callbacks have run, like the jobs of renderImage() and renderXYZTile()
+  QObject::connect(job, &QgsMapRendererJob::finished, job, &QObject::deleteLater);
 
-  job->start();
+  if (mapSettings.hasValidSettings()) {
+    job->start();
+  } else {
+    // start() would emit finished right away, before JS can register its callbacks
+    QMetaObject::invokeMethod(
+      job, [job] { job->start(); }, Qt::QueuedConnection);
+  }
 
   return job;
 }
@@ -359,18 +367,26 @@ void QgisApi_setProjectVariables(emscripten::val variables) {
   QgsExpressionContextUtils::setProjectVariables(QgsProject::instance(), vars);
 }
 
-std::string QgisApi_renderLegend(float dpi, std::optional<emscripten::val> layerIds) {
-  if (!layerIds.has_value() || layerIds->isUndefined() || layerIds->isNull()) {
-    return renderLegendForTree(QgsProject::instance()->layerTreeRoot(), dpi);
+emscripten::val QgisApi_renderLegend(float dpi, std::optional<emscripten::val> layerIds) {
+  std::optional<QStringList> ids;
+  if (layerIds.has_value() && !layerIds->isUndefined() && !layerIds->isNull()) {
+    ids = QStringList();
+    int length = (*layerIds)["length"].as<int>();
+    for (int i = 0; i < length; i++) {
+      ids->append(QString::fromStdString((*layerIds)[i].as<std::string>()));
+    }
   }
-  QgsLayerTree tempRoot;
-  int length = (*layerIds)["length"].as<int>();
-  for (int i = 0; i < length; i++) {
-    std::string id = (*layerIds)[i].as<std::string>();
-    QgsMapLayer *layer = QgsProject::instance()->mapLayer(QString::fromStdString(id));
-    if (layer) tempRoot.addLayer(layer);
-  }
-  return renderLegendForTree(&tempRoot, dpi);
+  return QgisEventLoop::run([dpi, ids] {
+    if (!ids.has_value()) {
+      return emscripten::val(renderLegendForTree(QgsProject::instance()->layerTreeRoot(), dpi));
+    }
+    QgsLayerTree tempRoot;
+    for (const QString &id : *ids) {
+      QgsMapLayer *layer = QgsProject::instance()->mapLayer(id);
+      if (layer) tempRoot.addLayer(layer);
+    }
+    return emscripten::val(renderLegendForTree(&tempRoot, dpi));
+  });
 }
 
 struct LayerDefinitionResult {

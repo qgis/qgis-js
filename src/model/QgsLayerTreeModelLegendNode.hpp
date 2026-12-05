@@ -3,10 +3,13 @@
 #include <cmath>
 #include <string>
 
+#include <qgslayertree.h>
+#include <qgslayertreelayer.h>
 #include <qgslayertreemodel.h>
 #include <qgslayertreemodellegendnode.h>
 #include <qgslegendrenderer.h>
 #include <qgslegendsettings.h>
+#include <qgsmaplayer.h>
 #include <qgsmaplayerlegend.h>
 #include <qgsrendercontext.h>
 #include <qgssymbol.h>
@@ -16,13 +19,16 @@
 #include <QImage>
 #include <QPainter>
 #include <QPixmap>
+#include <QPointer>
 #include <QVariant>
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
 
-inline QList<QgsLayerTreeModelLegendNode *> &legendNodesCache() {
-  static QList<QgsLayerTreeModelLegendNode *> cache;
+#include "../api/QgisEventLoop.hpp"
+
+inline QList<QPointer<QgsLayerTreeModelLegendNode>> &legendNodesCache() {
+  static QList<QPointer<QgsLayerTreeModelLegendNode>> cache;
   return cache;
 }
 
@@ -35,11 +41,14 @@ inline std::string imageToDataUrl(const QImage &image) {
   return "data:image/png;base64," + ba.toBase64().toStdString();
 }
 
+// Waits for WMS legend graphics (GetLegendGraphic) in a nested event loop, so it has to run in a
+// QgisEventLoop::run task.
 inline std::string renderLegendForTree(QgsLayerTree *tree, float dpi) {
   QgsLayerTreeModel model(tree);
 
   QgsLegendSettings settings;
   settings.setTitle("");
+  settings.setSynchronousLegendRequests(true);
 
   QgsRenderContext context;
   context.setScaleFactor(dpi / 25.4);
@@ -71,11 +80,11 @@ inline std::string renderLegendForTree(QgsLayerTree *tree, float dpi) {
 
 class LegendNode {
 public:
-  LegendNode() : _node(nullptr) {}
+  LegendNode() = default;
   LegendNode(QgsLayerTreeModelLegendNode *node) : _node(node) {}
 
   bool isValid() const {
-    return _node != nullptr;
+    return !_node.isNull();
   }
 
   std::string label() const {
@@ -83,15 +92,24 @@ public:
     return _node->data(Qt::DisplayRole).toString().toStdString();
   }
 
-  std::string symbolImage(int size) const {
-    if (!_node) return "";
-    if (auto *symNode = dynamic_cast<QgsSymbolLegendNode *>(_node)) {
+  emscripten::val symbolImage(int size) const {
+    QPointer<QgsLayerTreeModelLegendNode> node = _node;
+    return QgisEventLoop::run([node, size] { return emscripten::val(symbolImageOf(node, size)); });
+  }
+
+private:
+  QPointer<QgsLayerTreeModelLegendNode> _node;
+
+  static std::string symbolImageOf(QgsLayerTreeModelLegendNode *node, int size) {
+    if (!node) return "";
+    if (auto *symNode = dynamic_cast<QgsSymbolLegendNode *>(node)) {
       if (const QgsSymbol *symbol = symNode->symbol()) {
         QImage img = const_cast<QgsSymbol *>(symbol)->asImage(QSize(size, size));
         return imageToDataUrl(img);
       }
     }
-    QVariant iconData = _node->data(Qt::DecorationRole);
+    if (qobject_cast<QgsWmsLegendNode *>(node)) return imageToDataUrl(wmsLegendGraphic(node));
+    QVariant iconData = node->data(Qt::DecorationRole);
     if (iconData.canConvert<QIcon>()) {
       QIcon icon = iconData.value<QIcon>();
       QPixmap pix = icon.pixmap(QSize(size, size));
@@ -100,8 +118,21 @@ public:
     return "";
   }
 
-private:
-  QgsLayerTreeModelLegendNode *_node;
+  // A QgsWmsLegendNode only downloads its graphic (GetLegendGraphic) when it belongs to a
+  // QgsLayerTreeModel, so this uses the same node of a temporary model. Waits in a nested event
+  // loop, so it has to run in a QgisEventLoop::run task.
+  static QImage wmsLegendGraphic(QgsLayerTreeModelLegendNode *node) {
+    const int index = legendNodesCache().indexOf(node);
+    QgsMapLayer *layer = node->layerNode()->layer();
+    if (index < 0 || !layer) return QImage();
+    QgsLayerTree tempRoot;
+    QgsLayerTreeLayer *treeLayer = tempRoot.addLayer(layer);
+    QgsLayerTreeModel model(&tempRoot);
+    const QList<QgsLayerTreeModelLegendNode *> nodes = model.layerLegendNodes(treeLayer);
+    if (index >= nodes.size()) return QImage();
+    auto *wmsNode = qobject_cast<QgsWmsLegendNode *>(nodes[index]);
+    return wmsNode ? wmsNode->getLegendGraphicBlocking() : QImage();
+  }
 };
 
 EMSCRIPTEN_BINDINGS(QgsLayerTreeModelLegendNode) {

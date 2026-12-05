@@ -10,16 +10,26 @@ This document describes changes between tagged qgis-js versions
   - Updated pnpm to 12.25.1
   - Updated various npm deps (vite to 8.4.0, api-extractor to 7.60.2, ol to 10.11.0, ...)
   - Updated TypeScript to 6.0.3
-- Support for network-based layers: WMS, WMTS, XYZ, WCS and vector tiles (#81)
-  - Uses WebAssembly JavaScript Promise Integration (JSPI), so that QGIS can wait for network replies without blocking the browser
-  - The servers have to send CORS headers, because qgis-js runs in a cross-origin isolated page
-- Support for remote COG and FlatGeobuf files, read with range requests through GDAL's `/vsicurl/`
-- Added `defaultViewExtent()`, the initial map extent stored in the project, and `QgsRectangle.isEmpty()`
-
+- Support for network-based layers through WebAssembly JavaScript Promise Integration (JSPI), the servers have to send CORS headers:
+  - WMS, WMTS, XYZ, WCS and vector tiles (#81)
+  - ArcGIS FeatureServer/MapServer and COPC (#82)
+  - Remote COG and FlatGeobuf files (#84)
+  - WFS and OGC API Features (#85)
+- Support for SpatiaLite and virtual layers (#85)
+- Added `defaultViewExtent()` and `QgsRectangle.isEmpty()`
+- Added `QgsMapLayer.error()`, why a layer couldn't be loaded
+- `renderLegend()` and `QgsLayerTreeModelLegendNode.symbolImage()` include the legend graphics of WMS layers (GetLegendGraphic) instead of a placeholder
+- Deprecated `QgsMapRendererJob.cancel()`, which now behaves like `cancelWithoutBlocking()`
+- Fixed a memory leak: the jobs of `renderJob()` were never deleted
+- `QgisJobDataSource` no longer draws the partial image of a cancelled job
+- `QgisCanvasDataSource` and `QgisJobDataSource` count as loading until their newest image is rendered: the map's `loadend` and `jobend` fired as soon as a replaced image was done
+- `QgisJobDataSource` spaces the previews of large images further apart, so they block the main thread less (new option `previewCostFactor`, 0 restores the fixed `previewTimeout`)
 - Breaking changes:
   - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
-  - `loadProject()` and `loadLayerDefinition()` return Promises
-- Deprecated `QgsMapRendererJob.cancel()`, which now behaves like `cancelWithoutBlocking()`
+  - `loadProject()`, `loadLayerDefinition()`, `renderLegend()` (also of `QgsLayerTreeGroup` and `QgsLayerTreeLayer`) and `QgsLayerTreeModelLegendNode.symbolImage()` return Promises
+  - `QgsMapLayer.isValid()` returns whether QGIS could load the layer, not only whether the layer exists
+  - Jobs returned by `renderJob()` are deleted once their `finished` callbacks have returned
+  - `renderedImage()` returns a copy of the pixels as `Uint8ClampedArray`
 
 ## 4.2.3 (1. October 2026)
 

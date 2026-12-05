@@ -56,6 +56,14 @@ function renderNode(
   if (node.isLayer()) {
     const treeLayer = node as QgsLayerTreeLayer;
     const mapLayer = treeLayer.layer();
+    if (!mapLayer || !mapLayer.isValid()) {
+      name.classList.add("invalid");
+      const errorIcon = document.createElement("span");
+      errorIcon.className = "layer-error-icon";
+      errorIcon.title = mapLayer?.error() || "The layer could not be loaded";
+      errorIcon.textContent = "\u26A0";
+      header.appendChild(errorIcon);
+    }
     if (mapLayer && mapLayer.type() === LayerType.Vector) {
       const vectorLayer = mapLayer as QgsVectorLayer;
       const hasFilter = vectorLayer.subsetString() !== "";
@@ -109,13 +117,13 @@ function renderNode(
         for (const legendNode of treeLayer.legendNodes()) {
           const row = document.createElement("div");
           row.className = "legend-item";
-          const icon = legendNode.symbolImage(16);
-          if (icon) {
+          legendNode.symbolImage(16).then((icon) => {
+            if (!icon) return;
             const img = document.createElement("img");
             img.className = "legend-icon";
             img.src = icon;
-            row.appendChild(img);
-          }
+            row.prepend(img);
+          });
           const label = document.createElement("span");
           label.className = "legend-label";
           label.textContent = legendNode.label();
@@ -178,8 +186,8 @@ export function layersControl(
     downloadIcon.className = "layers-download";
     downloadIcon.title = "Download legend as PNG";
     downloadIcon.textContent = "\u2630";
-    downloadIcon.addEventListener("click", () => {
-      const dataUrl = api.renderLegend(300);
+    downloadIcon.addEventListener("click", async () => {
+      const dataUrl = await api.renderLegend(300);
       if (!dataUrl) return;
       const link = document.createElement("a");
       link.href = dataUrl;

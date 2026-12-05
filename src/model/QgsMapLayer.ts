@@ -20,7 +20,17 @@ export interface QgsMapLayer {
   name: string;
   opacity: number;
 
+  /**
+   * Whether QGIS could load the layer. A layer is invalid when its data
+   * source can't be read, e.g. a server that is down or doesn't send CORS
+   * headers, or a provider that isn't part of qgis-js.
+   */
   isValid(): boolean;
+  /**
+   * Why the layer couldn't be loaded (the errors of the layer and its data
+   * provider, one per line). Empty if there is none.
+   */
+  error(): string;
   type(): LayerType;
   id(): string;
   /**

@@ -163,10 +163,14 @@ export interface CommonQgisApi extends QgisModelConstructors {
   /**
    * Renders the full project legend as a PNG image.
    *
+   * Like {@link CommonQgisApi.loadProject}, rendering runs in the Qt event loop, so that
+   * legend graphics of WMS layers (GetLegendGraphic) can be downloaded.
+   *
    * @param dpi - The DPI for rendering the legend.
-   * @returns A base64 data URL of the legend PNG, or an empty string if the legend is empty.
+   * @param layerIds - Optional IDs of the layers to include. Defaults to the whole layer tree.
+   * @returns A promise of a base64 data URL of the legend PNG, or an empty string if the legend is empty.
    */
-  renderLegend(dpi: number, layerIds?: string[]): string;
+  renderLegend(dpi: number, layerIds?: string[]): Promise<string>;
 
   /**
    * Renders an image of the loaded project and provides a QgsMapRendererParallelJob object to monitor the rendering progress and to retrieve preview images.
@@ -177,6 +181,7 @@ export interface CommonQgisApi extends QgisModelConstructors {
    * @param height - The height of the image.
    * @param pixelRatio - The optional pixel ratio of the image which defaults to 1.
    * @returns A QgsMapRendererParallelJob object that can be used to monitor the rendering progress and to retrieve preview images.
+   * The job is deleted once its `finished` callbacks have returned: don't use it afterwards.
    */
   renderJob(
     srid: string,
@@ -281,7 +286,7 @@ export interface InternalQgisApi extends CommonQgisApi {
     width: number,
     height: number,
     pixelRatio: number,
-    callback: (tileData: ArrayBufferLike) => void,
+    callback: (tileData: Uint8Array) => void,
     layerIds?: string[],
   ): void;
   renderXYZTile(
@@ -291,7 +296,7 @@ export interface InternalQgisApi extends CommonQgisApi {
     tileSize: number,
     pixelRatio: number,
     extentBuffer: number,
-    callback: (tileData: ArrayBufferLike) => void,
+    callback: (tileData: Uint8Array) => void,
     layerIds?: string[],
   ): number;
   mapThemes(): any;

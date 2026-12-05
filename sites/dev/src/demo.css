@@ -173,6 +173,17 @@ a.source {
   font-weight: 600;
 }
 
+#layers-control .layers .layer-name.invalid {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+#layers-control .layers .layer-error-icon {
+  flex-shrink: 0;
+  color: #c0392b;
+  cursor: help;
+}
+
 #layers-control .layers .layer-slider {
   width: 5em;
   flex-shrink: 0;
@@ -245,8 +256,7 @@ a.source {
 }
 
 #layers-control .layers .legend-icon {
-  width: 16px;
-  height: 16px;
+  max-width: 100%;
   flex-shrink: 0;
 }
 

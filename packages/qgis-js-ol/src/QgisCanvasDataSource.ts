@@ -1,6 +1,7 @@
 import type { QgisApi } from "qgis-js";
 
 import ImageSource, { Options } from "ol/source/Image";
+import type BaseEvent from "ol/events/Event";
 import { getWidth, getHeight } from "ol/extent";
 
 export interface QgisCanvasDataSourceOptions extends Options {
@@ -86,5 +87,13 @@ export class QgisCanvasDataSource extends ImageSource {
     this.api = api;
     this.renderFunction = options.renderFunction;
     this.layerIds = options.layerIds;
+  }
+
+  // OL keeps listening to an image that a newer one replaced: once the old image has loaded, the
+  // source would no longer count as loading (and the map would fire loadend) while the new one
+  // still loads
+  protected override handleImageChange(event: BaseEvent) {
+    if (event.target !== this.image) return;
+    super.handleImageChange(event);
   }
 }
