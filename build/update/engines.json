@@ -18,7 +18,7 @@
     "submodule": "build/emsdk"
   },
   "vcpkg": {
-    "$comment": "Updating vcpkg also updates Qt (and all other vcpkg-managed C++ deps): the Qt version is whatever ports/qtbase ships at the new baseline. engines.qt is derived, not independently pinnable.",
+    "$comment": "Updating vcpkg also updates Qt (and all other vcpkg-managed C++ deps): the Qt version is whatever ports/qtbase ships at the new baseline. engines.qt is derived, not independently pinnable. build/vcpkg-ports/qtbase is a patched copy of the registry port: re-copy it on every vcpkg update (see docs/dependency-updates.md), or qtbase stays behind the other Qt modules.",
     "strategy": "vcpkg-release-tag",
     "repo": "microsoft/vcpkg",
     "submodule": "build/vcpkg",
