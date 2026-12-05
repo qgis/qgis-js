@@ -22,10 +22,18 @@ export interface QgisJobDataSourceOptions extends Options {
   preview?: boolean;
 
   /**
-   * Specifies the timeout to wait before rendering the next preview (in milliseconds).
+   * Specifies the minimum time to wait before rendering the next preview (in milliseconds).
    * (default: 200)
    */
   previewTimeout?: number;
+
+  /**
+   * A preview blocks the main thread (compose, copy, putImageData): wait at least this many times
+   * as long as the last preview took before rendering the next one, so that large previews don't
+   * take more than about a fifth of the main thread. Set to 0 to always wait `previewTimeout`.
+   * (default: 4)
+   */
+  previewCostFactor?: number;
 
   /**
    * Specifies whether to enable overlay of the last fully rendered image on top of the previews.
@@ -43,6 +51,7 @@ export class QgisJobDataSource extends ImageSource {
 
   protected preview: boolean;
   protected previewTimeout: number;
+  protected previewCostFactor: number;
   protected previewOverlay: boolean;
 
   private lastImage: ImageWrapper | null = null;
@@ -98,6 +107,8 @@ export class QgisJobDataSource extends ImageSource {
             const schedulePreivew = () => {
               requestAnimationFrame(() => {
                 if (!done && !superseded && job.isActive()) {
+                  const previewStart = performance.now();
+
                   // if the preview will be entirely overlaid (e.g. on zooming in), we can skip preview rendering
                   const skipPreviewRendering =
                     this.previewOverlay &&
@@ -168,7 +179,14 @@ export class QgisJobDataSource extends ImageSource {
 
                   // schedule the next preview if necessary and the job is still active
                   if (!skipPreviewRendering && !done && job.isActive()) {
-                    setTimeout(schedulePreivew, this.previewTimeout);
+                    const previewCost = performance.now() - previewStart;
+                    setTimeout(
+                      schedulePreivew,
+                      Math.max(
+                        this.previewTimeout,
+                        previewCost * this.previewCostFactor,
+                      ),
+                    );
                   }
                 }
               });
@@ -215,6 +233,10 @@ export class QgisJobDataSource extends ImageSource {
       typeof options.previewTimeout !== "undefined"
         ? options.previewTimeout
         : 200;
+    this.previewCostFactor =
+      typeof options.previewCostFactor !== "undefined"
+        ? options.previewCostFactor
+        : 4;
     this.previewOverlay =
       typeof options.previewOverlay !== "undefined"
         ? options.previewOverlay

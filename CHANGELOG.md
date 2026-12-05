@@ -23,6 +23,7 @@ This document describes changes between tagged qgis-js versions
 - Fixed a memory leak: the jobs of `renderJob()` were never deleted
 - `QgisJobDataSource` no longer draws the partial image of a cancelled job
 - `QgisCanvasDataSource` and `QgisJobDataSource` count as loading until their newest image is rendered: the map's `loadend` and `jobend` fired as soon as a replaced image was done
+- `QgisJobDataSource` spaces the previews of large images further apart, so they block the main thread less (new option `previewCostFactor`, 0 restores the fixed `previewTimeout`)
 - Breaking changes:
   - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
   - `loadProject()`, `loadLayerDefinition()`, `renderLegend()` (also of `QgsLayerTreeGroup` and `QgsLayerTreeLayer`) and `QgsLayerTreeModelLegendNode.symbolImage()` return Promises
