@@ -8,6 +8,10 @@ static void QgsMapRendererJob_finished(QgsMapRendererJob &job, emscripten::val c
   QObject::connect(&job, &QgsMapRendererJob::finished, [callback] { callback(); });
 }
 
+static void QgsMapRendererJob_destroyed(QgsMapRendererJob &job, emscripten::val callback) {
+  QObject::connect(&job, &QObject::destroyed, [callback] { callback(); });
+}
+
 EMSCRIPTEN_BINDINGS(QgsMapRendererJob) {
   emscripten::class_<QgsMapRendererJob>("QgsMapRendererJob")
     // blocking the main thread on the render threads could deadlock their network requests
@@ -16,5 +20,6 @@ EMSCRIPTEN_BINDINGS(QgsMapRendererJob) {
     .function("isActive", &QgsMapRendererJob::isActive)
     .function("renderingTime", &QgsMapRendererJob::renderingTime)
     // signals
-    .function("finished", &QgsMapRendererJob_finished);
+    .function("finished", &QgsMapRendererJob_finished)
+    .function("destroyed", &QgsMapRendererJob_destroyed);
 }

@@ -1,9 +1,13 @@
 import {
   InternalQgisApi,
+  InternalQgsMapRendererParallelJob,
   QgisApi,
   QgisApiAdapter,
 } from "../../../src/api/QgisApi";
-import { QgsRectangle } from "../../../src/api/QgisModel";
+import {
+  QgsMapRendererParallelJob,
+  QgsRectangle,
+} from "../../../src/api/QgisModel";
 
 import { threadPoolSize } from "./runtime";
 
@@ -18,6 +22,41 @@ function copyPixels(tileData: Uint8Array): Uint8ClampedArray<ArrayBuffer> {
     tileData.byteOffset,
     tileData.length,
   ).slice();
+}
+
+// the job is deleted once its finished callbacks have returned: calling the wasm object afterwards
+// would be a use-after-free
+function guardRenderJob(
+  job: InternalQgsMapRendererParallelJob,
+): QgsMapRendererParallelJob {
+  let deleted = false;
+  let renderingTime = 0;
+  job.finished(() => {
+    renderingTime = job.renderingTime();
+  });
+  job.destroyed(() => {
+    deleted = true;
+  });
+  const alive = (method: string) => {
+    if (deleted) {
+      throw new Error(
+        `QgsMapRendererParallelJob.${method}(): the job was deleted once its finished callbacks had returned`,
+      );
+    }
+    return job;
+  };
+  return {
+    cancel: () => {
+      if (!deleted) job.cancelWithoutBlocking();
+    },
+    cancelWithoutBlocking: () => {
+      if (!deleted) job.cancelWithoutBlocking();
+    },
+    isActive: () => !deleted && job.isActive(),
+    renderingTime: () => (deleted ? renderingTime : job.renderingTime()),
+    finished: (callback) => alive("finished").finished(callback),
+    renderedImage: () => alive("renderedImage").renderedImage(),
+  };
 }
 
 export class QgisApiAdapterImplementation implements QgisApiAdapter {
@@ -94,6 +133,19 @@ export class QgisApiAdapterImplementation implements QgisApiAdapter {
         );
       });
     });
+  }
+
+  renderJob(
+    srid: string,
+    extent: QgsRectangle,
+    width: number,
+    height: number,
+    pixelRatio: number,
+    layerIds?: string[],
+  ): QgsMapRendererParallelJob {
+    return guardRenderJob(
+      this._api.renderJob(srid, extent, width, height, pixelRatio, layerIds),
+    );
   }
 
   mapThemes(): readonly string[] {

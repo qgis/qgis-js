@@ -173,26 +173,6 @@ export interface CommonQgisApi extends QgisModelConstructors {
   renderLegend(dpi: number, layerIds?: string[]): Promise<string>;
 
   /**
-   * Renders an image of the loaded project and provides a QgsMapRendererParallelJob object to monitor the rendering progress and to retrieve preview images.
-   *
-   * @param srid - The SRID of the image.
-   * @param extent - The extent of the image.
-   * @param width - The width of the image.
-   * @param height - The height of the image.
-   * @param pixelRatio - The optional pixel ratio of the image which defaults to 1.
-   * @returns A QgsMapRendererParallelJob object that can be used to monitor the rendering progress and to retrieve preview images.
-   * The job is deleted once its `finished` callbacks have returned: don't use it afterwards.
-   */
-  renderJob(
-    srid: string,
-    extent: QgsRectangle,
-    width: number,
-    height: number,
-    pixelRatio: number,
-    layerIds?: string[],
-  ): QgsMapRendererParallelJob;
-
-  /**
    * Identifies vector features intersecting a rectangle, walking visible
    * layers in top-down render order. Mirrors the core of QGIS's
    * `QgsMapToolIdentify::identifyVectorLayer` without the GUI dependency.
@@ -262,6 +242,27 @@ export interface QgisApiAdapter {
   ): Promise<ImageData>;
 
   /**
+   * Renders an image of the loaded project and provides a QgsMapRendererParallelJob object to monitor the rendering progress and to retrieve preview images.
+   *
+   * @param srid - The SRID of the image.
+   * @param extent - The extent of the image.
+   * @param width - The width of the image.
+   * @param height - The height of the image.
+   * @param pixelRatio - The optional pixel ratio of the image which defaults to 1.
+   * @returns A QgsMapRendererParallelJob object that can be used to monitor the rendering progress and to retrieve preview images.
+   * The job is deleted once its `finished` callbacks have returned: afterwards `isActive()` returns false,
+   * `cancel()` does nothing, `renderingTime()` returns the final time, and `renderedImage()` and `finished()` throw.
+   */
+  renderJob(
+    srid: string,
+    extent: QgsRectangle,
+    width: number,
+    height: number,
+    pixelRatio: number,
+    layerIds?: string[],
+  ): QgsMapRendererParallelJob;
+
+  /**
    * Returns the map themes of the loaded project.
    *
    * @returns The map themes of the loaded project.
@@ -299,5 +300,17 @@ export interface InternalQgisApi extends CommonQgisApi {
     callback: (tileData: Uint8Array) => void,
     layerIds?: string[],
   ): number;
+  renderJob(
+    srid: string,
+    extent: QgsRectangle,
+    width: number,
+    height: number,
+    pixelRatio: number,
+    layerIds?: string[],
+  ): InternalQgsMapRendererParallelJob;
   mapThemes(): any;
+}
+
+export interface InternalQgsMapRendererParallelJob extends QgsMapRendererParallelJob {
+  destroyed(callback: () => void): void;
 }
