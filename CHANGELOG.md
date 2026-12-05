@@ -29,7 +29,7 @@ This document describes changes between tagged qgis-js versions
   - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
   - `loadProject()`, `loadLayerDefinition()`, `renderLegend()` (also of `QgsLayerTreeGroup` and `QgsLayerTreeLayer`) and `QgsLayerTreeModelLegendNode.symbolImage()` return Promises
   - `QgsMapLayer.isValid()` returns whether QGIS could load the layer, not only whether the layer exists
-  - Jobs returned by `renderJob()` are deleted once their `finished` callbacks have returned
+  - Jobs returned by `renderJob()` are deleted once their `finished` callbacks have returned: afterwards `isActive()` returns false, `cancel()` does nothing, and `renderedImage()` and `finished()` throw
   - `renderedImage()` returns a copy of the pixels as `Uint8ClampedArray`
 
 ## 4.2.3 (1. October 2026)
