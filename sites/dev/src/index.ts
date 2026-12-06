@@ -35,9 +35,8 @@ const GITHUB_REPOS: Array<{
   prefix?: string;
 }> = [
   qgisJsDemoProjects("demo"),
-  ...(isDev()
-    ? ["test", "performance"].map((path) => qgisJsDemoProjects(path))
-    : []),
+  qgisJsDemoProjects("test"),
+  ...(isDev() ? [qgisJsDemoProjects("performance")] : []),
 ];
 
 function testApi(api: QgisApi) {
