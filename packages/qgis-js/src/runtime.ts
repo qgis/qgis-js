@@ -17,7 +17,8 @@ export interface QgisRuntimeConfig {
    */
   prefix?: string;
   /**
-   * A callback function that will be called when the runtime status changes.
+   * A callback function that will be called when the runtime status changes
+   * (e.g. with the download progress of the runtime).
    */
   onStatus?: (status: string) => void;
 }
