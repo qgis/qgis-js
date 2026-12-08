@@ -14,7 +14,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 
 import packageJson from "./package.json" with { type: "json" };
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: "/qgis-js/",
   define: {
     __QGIS_JS_VERSION: JSON.stringify(packageJson.version),
@@ -55,7 +55,9 @@ export default defineConfig({
     ContentSecurityPolicyPlugin(),
     QgisRuntimePlugin({
       name: "qgis-js",
-      outputDir: "build/wasm/dev",
+      runtimesDir: "build/wasm",
+      // GitHub Pages defaults to the release runtime, the dev server to the most recently compiled one
+      defaultRuntime: command === "build" ? "release" : undefined,
     }),
     CrossOriginIsolationPlugin(),
     DirectoryListingPlugin(["public/projects"]),
@@ -69,4 +71,4 @@ export default defineConfig({
       ],
     }),
   ],
-});
+}));

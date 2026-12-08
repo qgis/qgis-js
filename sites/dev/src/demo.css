@@ -372,6 +372,26 @@ body {
   max-width: 65em;
 }
 
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  max-width: 65em;
+}
+
+header h3 {
+  flex-basis: 100%;
+}
+
+#runtime label {
+  margin-right: 1em;
+}
+
+#runtimes {
+  min-width: 10em;
+}
+
 #project {
   position: absolute;
   top: 0;

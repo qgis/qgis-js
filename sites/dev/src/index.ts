@@ -9,6 +9,7 @@ import { jsDemo } from "./js";
 
 import { olPreview, olDemoXYZ, olDemoCanvas } from "./ol";
 import { layersControl } from "./layers";
+import { selectRuntime } from "./runtime";
 
 const printVersion = true;
 const apiTest = false;
@@ -83,11 +84,13 @@ async function initDemo() {
   };
 
   try {
-    // boot the runtime
+    // boot the selected runtime (served by the QgisRuntimePlugin)
+    const prefix = await selectRuntime(
+      document.getElementById("runtimes")! as HTMLSelectElement,
+    );
     if (timer) console.time("boot");
     const { api, fs } = await qgis({
-      // use assets form QgisRuntimePlugin
-      prefix: new URL("assets/wasm", window.location.href).pathname,
+      prefix,
       onStatus: (status: string) => onStatus(status),
     });
     if (timer) console.timeEnd("boot");
