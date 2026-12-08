@@ -23,7 +23,7 @@ export default defineConfig({
   plugins: [
     QgisRuntimePlugin({
       name: "qgis-js",
-      outputDir: "build/wasm",
+      outputDir: "build/wasm/release",
     }),
     CrossOriginIsolationPlugin(),
     DirectoryListingPlugin(["public/projects"]),

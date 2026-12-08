@@ -33,11 +33,12 @@
   "cmake.configureSettings": {
     "CMAKE_TOOLCHAIN_FILE": "${workspaceFolder}/build/vcpkg/scripts/buildsystems/vcpkg.cmake",
     "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${workspaceFolder}/build/vcpkg-toolchains/qgis-js.cmake",
+    "VCPKG_INSTALLED_DIR": "${workspaceFolder}/build/wasm/vcpkg_installed",
     "VCPKG_TARGET_TRIPLET": "wasm32-emscripten-qt-threads",
     "VCPKG_OVERLAY_TRIPLETS": "${workspaceFolder}/build/vcpkg-triplets",
     "VCPKG_OVERLAY_PORTS": "${workspaceFolder}/build/vcpkg-ports"
   },
-  "cmake.buildDirectory": "${workspaceFolder}/build/wasm",
+  "cmake.buildDirectory": "${workspaceFolder}/build/wasm/dev",
   "cmake.emscriptenSearchDirs": ["build/emsdk/upstream/emscripten"],
   "prettier.configPath": ".prettierrc.json",
   "prettier.documentSelectors": [
