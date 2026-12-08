@@ -178,6 +178,8 @@ Open your browser at http://localhost:5173
 
 ## Build types
 
+Every build type is compiled into its own build tree in `build/wasm/<build type>` (e.g. `build/wasm/dev`), so the runtimes don't overwrite each other and switching the build type doesn't trigger a full relink. The vcpkg dependencies in `build/wasm/vcpkg_installed` are shared between the build types.
+
 ### `Dev` build type
 
 - Optimized for **fast link times** during development

@@ -55,7 +55,7 @@ export default defineConfig({
     ContentSecurityPolicyPlugin(),
     QgisRuntimePlugin({
       name: "qgis-js",
-      outputDir: "build/wasm",
+      outputDir: "build/wasm/dev",
     }),
     CrossOriginIsolationPlugin(),
     DirectoryListingPlugin(["public/projects"]),

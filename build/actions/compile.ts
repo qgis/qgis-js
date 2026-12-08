@@ -12,8 +12,6 @@ import { QgisJsOptions } from "./lib/QgisJsOptions";
 
 import "zx/globals";
 
-const CMakeCacheFile = "build/wasm/CMakeCache.txt";
-
 export class CompileAction extends CommandLineAction {
   private _options: QgisJsOptions;
 
@@ -56,35 +54,11 @@ export class CompileAction extends CommandLineAction {
       const buildType = (this._buildType.value || "Dev") as BuildType;
       const debug = this._debug.value || false;
 
+      // every build type has its own build tree, the vcpkg dependencies are shared
+      const buildDir = `build/wasm/${buildType.toLowerCase()}`;
+
       if (v) console.log("Build Type:", buildType);
-
-      // check if CMakeCache.txt needs to be regenerated
-      if (fs.existsSync(CMakeCacheFile)) {
-        if (v)
-          console.log(
-            `"${CMakeCacheFile}" exists, checking if it has to be regenerated`,
-          );
-        const lastBuild = await lastBuildType();
-        if (lastBuild === buildType) {
-          if (v)
-            console.log(
-              `Build type has not changed, skipping regenerating of ${CMakeCacheFile}`,
-            );
-        } else {
-          if (v)
-            console.log(
-              `Build type has changed, regenerating ${CMakeCacheFile}`,
-            );
-          await $`rm ${CMakeCacheFile}`;
-
-          if (v)
-            console.log(`Build type has changed, removing build artifacts`);
-          const artifacts = await glob(["build/wasm/{qt*,qgis-js*}"]);
-          if (artifacts.length > 0) await $`rm ${artifacts}`;
-        }
-      } else {
-        if (v) console.log(`"${CMakeCacheFile}" does not exist`);
-      }
+      if (v) console.log("Build Directory:", buildDir);
 
       // set environment variables for CMake
       process.env.VCPKG_BINARY_SOURCES = "clear";
@@ -101,17 +75,18 @@ export class CompileAction extends CommandLineAction {
       try {
         await $`${cmake} \
 -S . \
--B build/wasm \
+-B ${buildDir} \
 -G Ninja \
 -DCMAKE_TOOLCHAIN_FILE=${repo}/build/vcpkg/scripts/buildsystems/vcpkg.cmake \
 -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE=${repo}/build/vcpkg-toolchains/qgis-js.cmake \
+-DVCPKG_INSTALLED_DIR=${repo}/build/wasm/vcpkg_installed \
 -DVCPKG_OVERLAY_TRIPLETS=./build/vcpkg-triplets \
 -DVCPKG_OVERLAY_PORTS=./build/vcpkg-ports \
 -DVCPKG_TARGET_TRIPLET=wasm32-emscripten-qt-threads \
 -DCMAKE_BUILD_TYPE=${buildType !== "Dev" ? buildType : ""}`;
 
         // build
-        await $`${cmake} --build build/wasm`;
+        await $`${cmake} --build ${buildDir}`;
       } catch (error) {
         reject(error);
         return;
@@ -120,12 +95,4 @@ export class CompileAction extends CommandLineAction {
       resolve();
     });
   }
-}
-
-async function lastBuildType(): Promise<BuildType | undefined> {
-  const CMakeCacheFileContents = fs.readFileSync(CMakeCacheFile, "utf-8");
-  if (!CMakeCacheFileContents || CMakeCacheFileContents.length === 0)
-    return undefined;
-  const match = CMakeCacheFileContents.match(/CMAKE_BUILD_TYPE:STRING=(\w+)/);
-  return (match ? match[1] : "Dev") as BuildType;
 }
