@@ -52,6 +52,54 @@ function loadModule(mainScriptPath: string): Promise<QtRuntimeFactory> {
   });
 }
 
+function megabytes(bytes: number): string {
+  return (bytes / 1048576).toFixed(1);
+}
+
+/**
+ * Downloads and compiles the wasm module, reporting the download progress.
+ *
+ * Emscripten would download it with instantiateStreaming, which gives no progress. The body is
+ * split into two streams, so that the module is still compiled while it is downloading.
+ *
+ * @param url - The URL of the wasm module
+ * @param onProgress - Called with the downloaded bytes and the Content-Length (0 if unknown)
+ * @returns A promise that resolves with the compiled module
+ */
+async function compileWasm(
+  url: string,
+  onProgress: (loaded: number, total: number) => void,
+): Promise<WebAssembly.Module> {
+  const response = await fetch(url, { credentials: "same-origin" });
+  if (!response.ok) {
+    throw new Error(`${response.status} ${response.statusText} (${url})`);
+  }
+  if (!response.body) return WebAssembly.compileStreaming(response);
+
+  const [progressBody, compileBody] = response.body.tee();
+  const compiled = WebAssembly.compileStreaming(
+    new Response(compileBody, {
+      headers: { "Content-Type": "application/wasm" },
+    }),
+  );
+  // the error surfaces below, this just keeps it from being reported as unhandled meanwhile
+  compiled.catch(() => {});
+
+  // the size on the wire, which is less than the streamed bytes if the response is compressed
+  const total = Number(response.headers.get("Content-Length")) || 0;
+  const reader = progressBody.getReader();
+  let loaded = 0;
+  for (
+    let chunk = await reader.read();
+    !chunk.done;
+    chunk = await reader.read()
+  ) {
+    loaded += chunk.value.byteLength;
+    onProgress(loaded, total);
+  }
+  return compiled;
+}
+
 /**
  * Load and initialize a new qgis-js runtime.
  *
@@ -112,6 +160,30 @@ export async function qgis(
 
     const { createQtAppInstance } = qtRuntimeFactory!;
 
+    let wasmModule: WebAssembly.Module | undefined = undefined;
+    try {
+      let lastStatus = "";
+      wasmModule = await compileWasm(
+        `${prefix}/qgis-js.wasm`,
+        (loaded, total) => {
+          const progress =
+            total >= loaded
+              ? `${megabytes(loaded)} / ${megabytes(total)} MB`
+              : `${megabytes(loaded)} MB`;
+          const status = `Downloading runtime... (${progress})`;
+          if (status !== lastStatus) {
+            lastStatus = status;
+            config.onStatus?.(status);
+          }
+        },
+      );
+    } catch (error) {
+      reject(
+        new Error(`Unable to download the qgis-js runtime`, { cause: error }),
+      );
+      return;
+    }
+
     let canvas: HTMLDivElement | undefined = undefined;
     if (typeof document !== "undefined") {
       canvas = document?.querySelector("#screen") as HTMLDivElement;
@@ -123,6 +195,24 @@ export async function qgis(
     try {
       runtime = await createQtAppInstance({
         locateFile: (path: string) => `${prefix}/` + path,
+        instantiateWasm: (
+          imports: WebAssembly.Imports,
+          onInstantiated: (
+            instance: WebAssembly.Instance,
+            module: WebAssembly.Module,
+          ) => void,
+        ) => {
+          WebAssembly.instantiate(wasmModule!, imports).then(
+            (instance) => onInstantiated(instance, wasmModule!),
+            (error) =>
+              reject(
+                new Error(`Unable to instantiate the qgis-js runtime`, {
+                  cause: error,
+                }),
+              ),
+          );
+          return {};
+        },
         noInitialRun: true,
         preRun: [
           function (module: any) {
@@ -149,6 +239,8 @@ export async function qgis(
       );
       return;
     }
+
+    config.onStatus?.("Starting QGIS...");
 
     // main() runs the Qt event loop and only settles when the runtime exits or crashes,
     // the runtime is ready as soon as main() calls qgisJsOnReady
