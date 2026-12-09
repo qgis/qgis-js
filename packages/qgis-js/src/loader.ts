@@ -53,7 +53,30 @@ function loadModule(mainScriptPath: string): Promise<QtRuntimeFactory> {
 }
 
 function megabytes(bytes: number): string {
-  return (bytes / 1048576).toFixed(1);
+  return `${(bytes / 1048576).toFixed(2)} MB`;
+}
+
+/**
+ * Formats a download progress, without the total if it is unknown (0) or exceeded (a compressed
+ * response streams more bytes than its Content-Length).
+ */
+function progress(loaded: number, total: number): string {
+  return total > 0 && loaded <= total
+    ? `${megabytes(loaded)} of ${megabytes(total)}`
+    : megabytes(loaded);
+}
+
+// Emscripten reports the download of the data file in bytes as "Downloading data... (loaded/total)"
+const DATA_DOWNLOAD_STATUS = /^Downloading data\.\.\. \((\d+)\/(\d+)\)$/;
+
+/**
+ * Formats a status of the Emscripten runtime like the status of this loader.
+ */
+function emscriptenStatus(status: string): string {
+  const match = DATA_DOWNLOAD_STATUS.exec(status);
+  return match
+    ? `Downloading data... (${progress(Number(match[1]), Number(match[2]))})`
+    : status;
 }
 
 /**
@@ -166,11 +189,7 @@ export async function qgis(
       wasmModule = await compileWasm(
         `${prefix}/qgis-js.wasm`,
         (loaded, total) => {
-          const progress =
-            total >= loaded
-              ? `${megabytes(loaded)} / ${megabytes(total)} MB`
-              : `${megabytes(loaded)} MB`;
-          const status = `Downloading runtime... (${progress})`;
+          const status = `Downloading runtime... (${progress(loaded, total)})`;
           if (status !== lastStatus) {
             lastStatus = status;
             config.onStatus?.(status);
@@ -229,7 +248,12 @@ export async function qgis(
             };
           },
         ],
-        ...(config.onStatus ? { setStatus: config.onStatus } : {}),
+        ...(config.onStatus
+          ? {
+              setStatus: (status: string) =>
+                config.onStatus!(emscriptenStatus(status)),
+            }
+          : {}),
       });
     } catch (error) {
       reject(
