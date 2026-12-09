@@ -42,31 +42,39 @@ a.source {
 }
 
 .demo::before,
-.demo.spinner::before {
+.control-input::before {
   content: "";
+  opacity: 0;
   transition: opacity 0.5s ease-in-out;
 }
 
-.demo::before {
-  opacity: 0;
-}
-
-.demo.spinner::before {
+.demo.spinner::before,
+.control.spinner .control-input::before {
   opacity: 1;
 
   display: block;
   position: absolute;
-  bottom: -0.5em;
-  left: 0.5em;
-  right: 0.5em;
   height: 1px;
   background-color: #589632;
   animation: loading 1.5s ease-in-out infinite;
   transform-origin: center;
 }
 
+.demo.spinner::before {
+  bottom: -0.5em;
+  left: 0.5em;
+  right: 0.5em;
+}
+
 .demo.spinner:fullscreen::before {
   bottom: 0.25em;
+}
+
+.control.spinner .control-input::before {
+  top: -0.5em;
+  left: 0;
+  right: 0;
+  background-color: #ee7913;
 }
 
 .canvas-options {
@@ -384,8 +392,40 @@ header h3 {
   flex-basis: 100%;
 }
 
-#runtime label {
+.control label {
   margin-right: 1em;
+}
+
+/* the loading line and the status are positioned around the input */
+.control-input {
+  position: relative;
+  display: inline-flex;
+}
+
+/* same height and bottom, so that the button lines up with the select */
+.control select,
+.control button {
+  height: 20px;
+}
+
+.control-input,
+.control button {
+  vertical-align: bottom;
+}
+
+.control-status {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 7px;
+  line-height: 1;
+  white-space: nowrap;
+  font-size: 0.85em;
+  color: #888;
+}
+
+.control-status.error {
+  color: #c00;
 }
 
 #runtimes {
@@ -396,16 +436,11 @@ header h3 {
   position: absolute;
   top: 0;
   right: 0;
-  padding: 15px 0;
+  padding-top: 15px;
 }
 
-#project label {
-  margin-right: 1em;
-}
-
-#project > div {
-  display: inline;
-  padding-right: 15px;
+#local-project {
+  margin-left: 15px;
 }
 
 #projects {
@@ -413,72 +448,10 @@ header h3 {
   max-width: 20em;
 }
 
-#status {
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: 15px 0;
-}
-
-#status div {
-  display: inline-block;
-}
-
-.lds-ellipsis {
-  display: inline-block;
-  position: relative;
-  width: 80px;
-  height: 1em;
-  margin-left: 0.5em;
-  padding-top: 0.25em;
-}
-.lds-ellipsis div {
-  position: absolute;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: #589632;
-  animation-timing-function: cubic-bezier(0, 1, 1, 0);
-}
-.lds-ellipsis div:nth-child(1) {
-  left: 8px;
-  animation: lds-ellipsis1 0.6s infinite;
-}
-.lds-ellipsis div:nth-child(2) {
-  left: 8px;
-  animation: lds-ellipsis2 0.6s infinite;
-}
-.lds-ellipsis div:nth-child(3) {
-  left: 32px;
-  animation: lds-ellipsis2 0.6s infinite;
-}
-.lds-ellipsis div:nth-child(4) {
-  left: 56px;
-  animation: lds-ellipsis3 0.6s infinite;
-}
-@keyframes lds-ellipsis1 {
-  0% {
-    transform: scale(0);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes lds-ellipsis3 {
-  0% {
-    transform: scale(1);
-  }
-  100% {
-    transform: scale(0);
-  }
-}
-@keyframes lds-ellipsis2 {
-  0% {
-    transform: translate(0, 0);
-  }
-  100% {
-    transform: translate(24px, 0);
-  }
+/* the runtime status stays right-aligned, left-aligned it would overflow the page edge */
+#project .control-status {
+  left: 0;
+  right: auto;
 }
 
 /*!
