@@ -73,7 +73,7 @@
 
       <div class="tab-panels">
         <section id="openlayers_preview" class="tab-panel">
-          <h2>OpenLayers: Preview</h2>
+          <h2>OpenLayers: Preview (QgisJobDataSource)</h2>
           <div id="ol-demo-preview" class="demo"></div>
           <div class="canvas-options">
             <label for="previewRendering">Preview rendering:</label>
@@ -114,15 +114,25 @@
             />
           </div>
           <p>
-            <a href="https://github.com/qgis/qgis-js" target="_blank"
-              >qgis-js</a
-            >
-            provides a custom &laquo;<strong>Preview</strong>&raquo;
+            The &laquo;<strong>Preview</strong>&raquo;
             <a href="https://openlayers.org/" target="_blank">OpenLayers</a>
-            source that renders the view with a QGIS render job and shows
-            previews of the partial result while the job is running, in the
-            projection of the QGIS project. The last complete image is kept as
-            overlay until the next job is done.
+            source renders the view in the projection of the QGIS project with a
+            QGIS render job and shows the partial result while the job runs,
+            like the map canvas of QGIS Desktop. The options set the minimum
+            time between two previews and keep the last complete image on the
+            map until the next job is done.
+          </p>
+          <p>
+            The default choice for a QGIS project on a map.
+            <strong>Pros:</strong> non-blocking and multithreaded, the layers
+            render in parallel on the worker threads of the runtime while the
+            page stays responsive; the progress of the render job is observable,
+            as in the map canvas of QGIS Desktop: the partial result is drawn at
+            a configurable interval and the last complete image stays visible
+            until the next job is done. <strong>Cons:</strong> every preview
+            copies the image out of the runtime and draws it on the main thread,
+            which only pays off when a render takes noticeably longer than a
+            preview, e.g. with several vector layers and many features.
           </p>
           <p>
             See
@@ -132,30 +142,36 @@
               class="source"
               >QgisJobDataSource.ts</a
             >
-            for the implementation and the
+            for the source and
             <a
               href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/ol.ts#L226"
               target="_blank"
               class="source"
-              >olPreview-function</a
+              >olPreview()</a
             >
-            for the demo setup used on this page.
+            for the setup of this demo.
           </p>
         </section>
 
         <section id="openlayers_canvas" class="tab-panel">
-          <h2>OpenLayers: Canvas</h2>
+          <h2>OpenLayers: Canvas (QgisCanvasDataSource)</h2>
           <div id="ol-demo-canvas" class="demo"></div>
           <p>
-            <a href="https://github.com/qgis/qgis-js" target="_blank"
-              >qgis-js</a
-            >
-            provides a custom &laquo;<strong>Canvas</strong>&raquo;
+            The &laquo;<strong>Canvas</strong>&raquo;
             <a href="https://openlayers.org/" target="_blank">OpenLayers</a>
-            source for rendering a single tile with the size and pixel ratio of
-            the ol map canvas. This is useful for rendering in the projection of
-            the QGIS project, both in the OpenLayers view and in the qgis-js
-            runtime.
+            source renders the view in the projection of the QGIS project as a
+            single image with the size and pixel ratio of the map canvas. Unlike
+            the Preview source it shows the image only once it is complete, the
+            map keeps the previous one until then.
+          </p>
+          <p>
+            <strong>Pros:</strong> non-blocking, one render job per view in the
+            worker threads of the runtime, like a WMS GetMap request, in the
+            projection of the QGIS project and with the size and pixel ratio of
+            the map canvas, so there is no overhead for previews or tiles and no
+            reprojection. <strong>Cons:</strong> nothing of the new view is
+            visible until its image is complete, and every pan or zoom renders
+            the whole view again.
           </p>
           <p>
             See
@@ -165,28 +181,28 @@
               class="source"
               >QgisCanvasDataSource.ts</a
             >
-            for the implementation and the
+            for the source and
             <a
               href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/ol.ts#L153"
               target="_blank"
               class="source"
-              >olDemoCanvas-function</a
+              >olDemoCanvas()</a
             >
-            for the demo setup used on this page.
+            for the setup of this demo.
           </p>
         </section>
 
         <section id="openlayers_xyz" class="tab-panel">
-          <h2>OpenLayers: XYZ</h2>
+          <h2>OpenLayers: XYZ Tiles (QgisXYZDataSource)</h2>
           <div id="ol-demo-xyz" class="demo"></div>
           <div class="canvas-options">
             <label
-              title="Factor will be multiploed with the tiles width in map units."
+              title="Margin around each tile, as a factor of the tile width"
               for="extentBufferFactor"
               >Extent Buffer Factor:</label
             >
             <input
-              title="Factor will be multiploed with the tiles width in map units."
+              title="Margin around each tile, as a factor of the tile width"
               type="range"
               min="0"
               max="2"
@@ -213,16 +229,22 @@
             />
           </div>
           <p>
-            With the
-            <a href="https://github.com/qgis/qgis-js" target="_blank"
-              >qgis-js</a
-            >
-            custom <strong>XYZ</strong> source for
-            <a href="https://openlayers.org/" target="_blank">OpenLayers</a>,
-            the QGIS project is rendered in the common Web Mercator projection
-            (EPSG:3857) addressed with the xyz tile scheme. This makes it
-            convenient to mix the QGIS layer with other layer sources provided
-            by OpenLayers.
+            The &laquo;<strong>XYZ</strong>&raquo;
+            <a href="https://openlayers.org/" target="_blank">OpenLayers</a>
+            source renders the QGIS project as tiles in Web Mercator
+            (EPSG:3857), the projection of the common XYZ tile scheme, so the
+            QGIS layer mixes with other tile layers like the OpenStreetMap
+            basemap above. The extent buffer renders each tile with a margin of
+            the given factor of the tile width, so that symbols of features
+            outside a tile are not cut off at its edges.
+          </p>
+          <p>
+            <strong>Pros:</strong> the rendered tiles are cached by OpenLayers,
+            so a revisited area is not rendered again, and they mix with other
+            tile layers in Web Mercator like OpenStreetMap.
+            <strong>Cons:</strong> slow, every tile is a render job of its own
+            with the fixed costs of a job, labels are placed per tile and the
+            project is reprojected to EPSG:3857 unless it uses that CRS already.
           </p>
           <p>
             See
@@ -232,19 +254,101 @@
               class="source"
               >QgisXYZDataSource.ts</a
             >
-            for the implementation and the
+            for the source and
             <a
               href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/ol.ts#L41"
               target="_blank"
               class="source"
-              >olDemoXYZ-function</a
+              >olDemoXYZ()</a
             >
-            for the demo setup used on this page.
+            for the setup of this demo.
           </p>
         </section>
 
         <section id="javascript" class="tab-panel">
           <h2>JavaScript</h2>
+          <p>
+            qgis-js is a plain JavaScript library with TypeScript types, so it
+            works with any web framework or without one. The runtime boots with
+            <code>qgis()</code>, which returns the API used in the examples
+            below. On this page it is available as <code>qgis.api</code> in the
+            browser console.
+          </p>
+          <div class="code">
+            <pre><span class="keyword">import</span> { qgis } <span class="keyword">from</span> "qgis-js";
+
+<span class="keyword">const</span> { api } = <span class="keyword">await</span> qgis();</pre>
+          </div>
+
+          <h3>Geometries</h3>
+          <p>
+            The API exposes QGIS core classes like <code>QgsRectangle</code> and
+            <code>QgsGeometry</code>:
+          </p>
+          <div class="code">
+            <pre><span class="keyword">const</span> rectangle = <span class="keyword">new</span> api.QgsRectangle(100, 200, 150, 250);
+rectangle.scale(5);
+<span class="keyword">const</span> center = rectangle.center();
+console.log(center.x, center.y);
+
+<span class="keyword">const</span> polygon = api.QgsGeometry.fromWkt("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))");
+console.log(polygon.area(), polygon.centroid().asWkt(1));</pre>
+          </div>
+
+          <h3>Expressions</h3>
+          <p>
+            QGIS expressions are evaluated in a context, which a vector layer
+            provides with its fields and the global and project variables:
+          </p>
+          <div class="code">
+            <pre><span class="keyword">const</span> layer = api.layerTreeRoot().findLayers()[0].layer();
+<span class="keyword">const</span> context = layer.createExpressionContext();
+
+<span class="keyword">const</span> crs = <span class="keyword">new</span> api.QgsExpression("@project_crs || ' in QGIS ' || @qgis_version");
+console.log(crs.evaluate(context));
+
+<span class="keyword">const</span> label = <span class="keyword">new</span> api.QgsExpression("$id || ': ' || round($area) || ' m²'");
+label.prepare(context);
+<span class="keyword">const</span> features = layer.getFeatures();
+<span class="keyword">let</span> feature;
+<span class="keyword">while</span> ((feature = features.nextFeature())) {
+  context.setFeature(feature);
+  console.log(label.evaluate(context));
+}</pre>
+          </div>
+
+          <h3>Images</h3>
+          <p>
+            The project renders to <code>ImageData</code> for a canvas: as a
+            single image, as tiles of the XYZ scheme, or as a job that offers
+            previews while it runs. Legends come as PNG data URLs:
+          </p>
+          <div class="code">
+            <pre><span class="keyword">const</span> extent = api.fullExtent();
+<span class="keyword">const</span> ctx = canvas.getContext("2d");
+
+<span class="comment">// the extent as a single image</span>
+<span class="keyword">const</span> image = <span class="keyword">await</span> api.renderImage(api.srid(), extent, canvas.width, canvas.height);
+ctx.putImageData(image, 0, 0);
+
+<span class="comment">// a tile of the XYZ scheme in EPSG:3857 (x, y, z)</span>
+<span class="keyword">const</span> tile = <span class="keyword">await</span> api.renderXYZTile(126, 85, 8);
+
+<span class="comment">// a large image with previews while it renders</span>
+<span class="keyword">const</span> job = api.renderJob(api.srid(), extent, 4000, 3000, 1);
+<span class="keyword">const</span> draw = () =&gt;
+  ctx.putImageData(<span class="keyword">new</span> ImageData(job.renderedImage(), 4000, 3000), 0, 0);
+<span class="keyword">const</span> previews = setInterval(draw, 200);
+job.finished(() =&gt; {
+  clearInterval(previews);
+  draw();
+});
+
+<span class="comment">// the legend of the project, or of a layer of the layer tree, as PNG</span>
+legend.src = <span class="keyword">await</span> api.renderLegend(96);</pre>
+          </div>
+
+          <h3>Map</h3>
           <div id="js-demo" class="demo">
             <canvas id="js-demo-canvas"></canvas>
 
@@ -258,45 +362,32 @@
             </div>
           </div>
           <p>
-            <strong>qgis-js</strong> can be used with plain JavaScript and can
-            therefore be integrated into any web application. The library
-            provides also type information and integrates nicely with
-            TypeScript.
-          </p>
-          <p>
-            The example above shows how to use qgis-js with a simple canvas
-            element and some rudimentary controls. The source code can be found
-            in
+            This map is a canvas element, a few buttons and
+            <code>renderImage()</code>, see
             <a
               href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/js.ts"
               target="_blank"
               class="source"
               >sites/dev/src/js.ts</a
-            >
-          </p>
-          <p>
-            The qgis-js API exposes also some QGIS core internals which can be
-            used to build web GIS applications:
+            >.
           </p>
 
-          <div class="code">
-            <pre
-              style="margin: 0; line-height: 125%"
-            ><span style="color: #589632; font-weight: bold">const</span> rectangle <span style="color: #666666">=</span> <span style="color: #589632; font-weight: bold">new</span> api.QgsRectangle(<span style="color: #666666">100</span>, <span style="color: #666666">200</span>, <span style="color: #666666">150</span>, <span style="color: #666666">250</span>);
-console.dir(rectangle);
-
-rectangle.scale(<span style="color: #666666">5</span>);
-console.dir(rectangle);
-
-<span style="color: #589632; font-weight: bold">const</span> center <span style="color: #666666">=</span> rectangle.center();
-console.dir(center);
-</pre>
-          </div>
-
+          <hr />
           <p>
             <i
-              >Please note that the API surface is fairly minimal at the moment
-              and will be extended in the future.</i
+              >Everything the API offers is declared and documented in the
+              <a
+                href="https://unpkg.com/qgis-js/dist/qgis.d.ts"
+                target="_blank"
+                class="source"
+                >qgis.d.ts</a
+              >
+              of the npm package. It covers what the demos on this page and the
+              applications built on qgis-js need and keeps growing, open an
+              <a href="https://github.com/qgis/qgis-js/issues" target="_blank"
+                >issue</a
+              >
+              on GitHub for what you are missing.</i
             >
           </p>
         </section>

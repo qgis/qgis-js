@@ -99,7 +99,8 @@ async function initDemo() {
   const booted = await bootRuntime(runtimeStatus);
   if (!booted) return;
   const { api, fs } = booted;
-  if (isDev()) (window as any).qgis = { api, fs };
+  // the JavaScript tab invites to try the API in the browser console
+  (window as any).qgis = { api, fs };
   projectControl.style.visibility = "visible";
 
   // prepare project management
