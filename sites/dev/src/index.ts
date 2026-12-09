@@ -240,7 +240,7 @@ async function initDemo() {
     updateCallbacks.push(update);
     renderCallbacks.push(render);
     // ensure js demo gets refreshed when the section gets visible
-    const jsButton = document.getElementById("tab1") as HTMLInputElement;
+    const jsButton = document.getElementById("tab3") as HTMLInputElement;
     jsButton.addEventListener("change", () => {
       if (jsButton.checked) update();
     });

@@ -41,24 +41,24 @@
         type="radio"
         name="tabset"
         id="tab0"
-        aria-controls="openlayers_canvas"
+        aria-controls="openlayers_preview"
         checked
       />
-      <label for="tab0">ol: Canvas Tile</label>
+      <label for="tab0">ol: Preview</label>
       <input
         type="radio"
         name="tabset"
         id="tab1"
-        aria-controls="openlayers_preview"
+        aria-controls="openlayers_canvas"
       />
-      <label for="tab1">ol: Preview</label>
+      <label for="tab1">ol: Canvas</label>
       <input
         type="radio"
         name="tabset"
         id="tab2"
         aria-controls="openlayers_xyz"
       />
-      <label for="tab2">ol: XYZ Tiles </label>
+      <label for="tab2">ol: XYZ</label>
       <input type="radio" name="tabset" id="tab3" aria-controls="javascript" />
       <label for="tab3">JavaScript</label>
 
@@ -72,39 +72,6 @@
       </div>
 
       <div class="tab-panels">
-        <section id="openlayers_canvas" class="tab-panel">
-          <h2>OpenLayers: Canvas Tile</h2>
-          <div id="ol-demo-canvas" class="demo"></div>
-          <p>
-            <a href="https://github.com/qgis/qgis-js" target="_blank"
-              >qgis-js</a
-            >
-            provides a custom &laquo;<strong>Canvas Tile</strong>&raquo;
-            <a href="https://openlayers.org/" target="_blank">OpenLayers</a>
-            source for rendering a single tile with the size and pixel ratio of
-            the ol map canvas. This is useful for rendering in the projection of
-            the QGIS project, both in the OpenLayers view and in the qgis-js
-            runtime.
-          </p>
-          <p>
-            See
-            <a
-              href="https://github.com/qgis/qgis-js/blob/main/packages/qgis-js-ol/src/QgisCanvasDataSource.ts"
-              target="_blank"
-              class="source"
-              >QgisCanvasDataSource.ts</a
-            >
-            for the implementation and the
-            <a
-              href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/ol.ts#L130"
-              target="_blank"
-              class="source"
-              >olDemoCanvas-function</a
-            >
-            for the demo setup used on this page.
-          </p>
-        </section>
-
         <section id="openlayers_preview" class="tab-panel">
           <h2>OpenLayers: Preview</h2>
           <div id="ol-demo-preview" class="demo"></div>
@@ -146,10 +113,71 @@
               id="previewOverlay"
             />
           </div>
+          <p>
+            <a href="https://github.com/qgis/qgis-js" target="_blank"
+              >qgis-js</a
+            >
+            provides a custom &laquo;<strong>Preview</strong>&raquo;
+            <a href="https://openlayers.org/" target="_blank">OpenLayers</a>
+            source that renders the view with a QGIS render job and shows
+            previews of the partial result while the job is running, in the
+            projection of the QGIS project. The last complete image is kept as
+            overlay until the next job is done.
+          </p>
+          <p>
+            See
+            <a
+              href="https://github.com/qgis/qgis-js/blob/main/packages/qgis-js-ol/src/QgisJobDataSource.ts"
+              target="_blank"
+              class="source"
+              >QgisJobDataSource.ts</a
+            >
+            for the implementation and the
+            <a
+              href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/ol.ts#L226"
+              target="_blank"
+              class="source"
+              >olPreview-function</a
+            >
+            for the demo setup used on this page.
+          </p>
+        </section>
+
+        <section id="openlayers_canvas" class="tab-panel">
+          <h2>OpenLayers: Canvas</h2>
+          <div id="ol-demo-canvas" class="demo"></div>
+          <p>
+            <a href="https://github.com/qgis/qgis-js" target="_blank"
+              >qgis-js</a
+            >
+            provides a custom &laquo;<strong>Canvas</strong>&raquo;
+            <a href="https://openlayers.org/" target="_blank">OpenLayers</a>
+            source for rendering a single tile with the size and pixel ratio of
+            the ol map canvas. This is useful for rendering in the projection of
+            the QGIS project, both in the OpenLayers view and in the qgis-js
+            runtime.
+          </p>
+          <p>
+            See
+            <a
+              href="https://github.com/qgis/qgis-js/blob/main/packages/qgis-js-ol/src/QgisCanvasDataSource.ts"
+              target="_blank"
+              class="source"
+              >QgisCanvasDataSource.ts</a
+            >
+            for the implementation and the
+            <a
+              href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/ol.ts#L153"
+              target="_blank"
+              class="source"
+              >olDemoCanvas-function</a
+            >
+            for the demo setup used on this page.
+          </p>
         </section>
 
         <section id="openlayers_xyz" class="tab-panel">
-          <h2>OpenLayers: XYZ Tiles</h2>
+          <h2>OpenLayers: XYZ</h2>
           <div id="ol-demo-xyz" class="demo"></div>
           <div class="canvas-options">
             <label
@@ -189,7 +217,7 @@
             <a href="https://github.com/qgis/qgis-js" target="_blank"
               >qgis-js</a
             >
-            custom <strong>XYZ Tiles</strong> source for
+            custom <strong>XYZ</strong> source for
             <a href="https://openlayers.org/" target="_blank">OpenLayers</a>,
             the QGIS project is rendered in the common Web Mercator projection
             (EPSG:3857) addressed with the xyz tile scheme. This makes it
@@ -206,7 +234,7 @@
             >
             for the implementation and the
             <a
-              href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/ol.ts#L28"
+              href="https://github.com/qgis/qgis-js/blob/main/sites/dev/src/ol.ts#L41"
               target="_blank"
               class="source"
               >olDemoXYZ-function</a
