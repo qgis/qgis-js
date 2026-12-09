@@ -37,38 +37,47 @@
     </header>
     <br />
     <div class="tabset">
-      <input
-        type="radio"
-        name="tabset"
-        id="tab0"
-        aria-controls="openlayers_preview"
-        checked
-      />
-      <label for="tab0">ol: Preview</label>
-      <input
-        type="radio"
-        name="tabset"
-        id="tab1"
-        aria-controls="openlayers_canvas"
-      />
-      <label for="tab1">ol: Canvas</label>
-      <input
-        type="radio"
-        name="tabset"
-        id="tab2"
-        aria-controls="openlayers_xyz"
-      />
-      <label for="tab2">ol: XYZ</label>
-      <input type="radio" name="tabset" id="tab3" aria-controls="javascript" />
-      <label for="tab3">JavaScript</label>
+      <div class="tabs">
+        <div class="tab-labels">
+          <input
+            type="radio"
+            name="tabset"
+            id="tab0"
+            aria-controls="openlayers_preview"
+            checked
+          />
+          <label for="tab0">ol: Preview</label>
+          <input
+            type="radio"
+            name="tabset"
+            id="tab1"
+            aria-controls="openlayers_canvas"
+          />
+          <label for="tab1">ol: Canvas</label>
+          <input
+            type="radio"
+            name="tabset"
+            id="tab2"
+            aria-controls="openlayers_xyz"
+          />
+          <label for="tab2">ol: XYZ</label>
+          <input
+            type="radio"
+            name="tabset"
+            id="tab3"
+            aria-controls="javascript"
+          />
+          <label for="tab3">JavaScript</label>
+        </div>
 
-      <div id="project" class="control" style="visibility: hidden">
-        <label for="projects">Project:</label>
-        <span class="control-input">
-          <select name="projects" id="projects"></select>
-          <output class="control-status"></output>
-        </span>
-        <button id="local-project">Add local project</button>
+        <div id="project" class="control" style="visibility: hidden">
+          <label for="projects">Project:</label>
+          <span class="control-input">
+            <select name="projects" id="projects"></select>
+            <output class="control-status"></output>
+          </span>
+          <button id="local-project">Add local project</button>
+        </div>
       </div>
 
       <div class="tab-panels">
