@@ -89,6 +89,14 @@ export class QgisCanvasDataSource extends ImageSource {
     this.layerIds = options.layerIds;
   }
 
+  /**
+   * Drops the cached image, so that the next frame renders a new one.
+   */
+  override refresh() {
+    this.image = null;
+    super.refresh();
+  }
+
   // OL keeps listening to an image that a newer one replaced: once the old image has loaded, the
   // source would no longer count as loading (and the map would fire loadend) while the new one
   // still loads
