@@ -26,9 +26,12 @@
   <body>
     <header>
       <h1>qgis-js</h1>
-      <div id="runtime">
-        <label for="runtimes">Runtime:</label>
-        <select name="runtimes" id="runtimes"></select>
+      <div id="runtime" class="control">
+        <label for="runtimes">qgis-js Runtime:</label>
+        <span class="control-input">
+          <select name="runtimes" id="runtimes"></select>
+          <output class="control-status"></output>
+        </span>
       </div>
       <h3>QGIS core ported to WebAssembly to run it on the web platform</h3>
     </header>
@@ -59,27 +62,13 @@
       <input type="radio" name="tabset" id="tab3" aria-controls="javascript" />
       <label for="tab3">JavaScript</label>
 
-      <div id="status">
-        <div id="status-message">Initializing...</div>
-        <div id="status-progress">
-          <div class="lds-ellipsis">
-            <div></div>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
-        </div>
-      </div>
-
-      <div id="project" style="visibility: hidden">
-        <div>
-          <label for="projects">Project:</label>
-
+      <div id="project" class="control" style="visibility: hidden">
+        <label for="projects">Project:</label>
+        <span class="control-input">
           <select name="projects" id="projects"></select>
-        </div>
-        <div>
-          <button id="local-project">Add local project</button>
-        </div>
+          <output class="control-status"></output>
+        </span>
+        <button id="local-project">Add local project</button>
       </div>
 
       <div class="tab-panels">

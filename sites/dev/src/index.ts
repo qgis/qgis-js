@@ -10,6 +10,8 @@ import { jsDemo } from "./js";
 import { olPreview, olDemoXYZ, olDemoCanvas } from "./ol";
 import { layersControl } from "./layers";
 import { selectRuntime } from "./runtime";
+import { progress, statusControl } from "./status";
+import type { StatusControl } from "./status";
 
 const printVersion = true;
 const apiTest = false;
@@ -53,201 +55,223 @@ function testApi(api: QgisApi) {
   console.log(r2.xMinimum, r2.yMinimum, r2.xMaximum, r2.yMaximum);
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : String(error);
+}
+
+async function bootRuntime(status: StatusControl) {
+  try {
+    status.busy("Loading runtimes...");
+    // boot the selected runtime (served by the QgisRuntimePlugin)
+    const prefix = await selectRuntime(
+      document.getElementById("runtimes")! as HTMLSelectElement,
+    );
+    status.busy("Loading runtime...");
+    if (timer) console.time("boot");
+    const booted = await qgis({
+      prefix,
+      // Emscripten emits an empty status once the runtime runs, which would blank the message
+      onStatus: (message: string) => {
+        if (message) status.busy(message);
+      },
+    });
+    if (timer) console.timeEnd("boot");
+    status.done();
+    return booted;
+  } catch (error) {
+    console.error(error);
+    status.error(errorMessage(error));
+    return undefined;
+  }
+}
+
 async function initDemo() {
   if (printVersion) {
     console.log(`qgis-js (${QGIS_JS_VERSION})`);
   }
 
-  const statusControl = document.getElementById("status")! as HTMLDivElement;
+  const runtimeStatus = statusControl(document.getElementById("runtime")!);
   const projectControl = document.getElementById("project")! as HTMLDivElement;
+  const projectStatus = statusControl(projectControl);
 
-  let isError = false;
-  const onStatus = (status: string) => {
-    if (isError) return;
-    (statusControl.firstElementChild! as HTMLDivElement).innerHTML = status;
-  };
-  const onError = (error: Error | any) => {
-    isError = true;
-    console.error(error);
-    const message =
-      "" + error && error["message"] ? error["message"] : "Runtime error";
-    projectControl.style.visibility = "none";
-    statusControl.style.display = "auto";
-    statusControl.innerHTML = `<div class="alert alert-danger" role="alert">
-      <b style="color: red">Error:&nbsp;</b>
-      ${message}
-    </div>`;
-  };
-  const onReady = () => {
-    statusControl.style.display = "none";
-    projectControl.style.visibility = "visible";
-  };
+  const booted = await bootRuntime(runtimeStatus);
+  if (!booted) return;
+  const { api, fs } = booted;
+  if (isDev()) (window as any).qgis = { api, fs };
+  projectControl.style.visibility = "visible";
 
-  try {
-    // boot the selected runtime (served by the QgisRuntimePlugin)
-    const prefix = await selectRuntime(
-      document.getElementById("runtimes")! as HTMLSelectElement,
-    );
-    if (timer) console.time("boot");
-    const { api, fs } = await qgis({
-      prefix,
-      onStatus: (status: string) => onStatus(status),
-    });
-    if (timer) console.timeEnd("boot");
-    if (isDev()) (window as any).qgis = { api, fs };
+  // prepare project management
+  const updateCallbacks: Array<Function> = [];
+  const renderCallbacks: Array<Function> = [];
 
-    // prepare project management
-    onStatus("Loading projects...");
-    const updateCallbacks: Array<Function> = [];
-    const renderCallbacks: Array<Function> = [];
+  const {
+    openProject,
+    loadLocalProject,
+    loadRemoteProjects,
+    loadGithubProjects,
+  } = useProjects(fs, async (project: string) => {
+    projectStatus.busy("Loading project...");
+    if (timer) console.time("project");
+    const loaded = await api.loadProject(project);
+    if (timer) console.timeEnd("project");
+    if (!loaded) throw new Error("QGIS could not read the project");
 
-    const {
-      openProject,
-      loadLocalProject,
-      loadRemoteProjects,
-      loadGithubProjects,
-    } = useProjects(fs, async (project: string) => {
-      if (timer) console.time("project");
-      await api.loadProject(project);
-      if (timer) console.timeEnd("project");
+    // update all demos
+    setTimeout(() => {
+      updateCallbacks.forEach((update) => update());
+    }, 0);
+  });
 
-      // update all demos
-      setTimeout(() => {
-        updateCallbacks.forEach((update) => update());
-      }, 0);
-    });
+  const projects = new Map<string, () => Project | Promise<Project>>();
+  const projectSelect = document.getElementById(
+    "projects",
+  )! as HTMLSelectElement;
 
-    const projects = new Map<string, () => Project | Promise<Project>>();
-    const projectSelect = document.getElementById(
-      "projects",
-    )! as HTMLSelectElement;
-    projectSelect.addEventListener("change", () => {
-      const project = projects.get(projectSelect.value);
-      if (project) {
-        openProject(project());
-      }
-    });
-    const listProject = (
-      name: string,
-      projectLoadFunciton: () => Project | Promise<Project>,
-    ) => {
-      projects.set(name, projectLoadFunciton);
-      const option = document.createElement("option");
-      option.value = name;
-      option.text = name;
-      projectSelect.add(option, null);
-    };
-    document.getElementById("local-project")!.onclick = async function () {
-      const localProject = await loadLocalProject();
-      await openProject(localProject);
-      listProject(localProject.name, () => localProject);
-      projectSelect.value = localProject.name;
-    };
-
-    // load remote projects
-    if (timer) console.time("remote projects");
-    // - remote projects
-    const remoteProjects = await loadRemoteProjects();
-    remoteProjects.forEach((project) =>
-      listProject(project.name, () => project),
-    );
-    if (timer) console.timeEnd("remote projects");
-
-    // - github projects
-    if (timer) console.time("github projects");
-    for (const repo of GITHUB_REPOS) {
-      try {
-        const githubProjects = await loadGithubProjects(
-          repo.owner,
-          repo.repo,
-          repo.path,
-          repo.branch,
-        );
-        Object.entries(githubProjects).forEach(([name, projectLoadPromise]) => {
-          listProject((repo.prefix || "") + name, projectLoadPromise);
-        });
-      } catch (error) {
-        console.warn(
-          `Unable to load GitHub project "${repo.owner}/${repo.repo}"`,
-          error,
-        );
-      }
+  // downloads and loads a project, reporting below the project select what is going on
+  const open = async (project: Project | Promise<Project>) => {
+    projectSelect.disabled = true;
+    try {
+      projectStatus.busy("Downloading project...");
+      project = await project;
+      const downloading = `${project.type === "Local" ? "Reading" : "Downloading"} ${project.name}...`;
+      projectStatus.busy(downloading);
+      await openProject(project, (loaded, total) =>
+        projectStatus.busy(`${downloading} (${progress(loaded, total)})`),
+      );
+      projectStatus.done(api.srid());
+      return true;
+    } catch (error) {
+      console.error(error);
+      projectStatus.error(errorMessage(error));
+      return false;
+    } finally {
+      projectSelect.disabled = false;
     }
-    if (timer) console.timeEnd("github projects");
+  };
 
-    // open first project
-    onStatus("Opening first project...");
-    await openProject(remoteProjects[0]);
+  projectSelect.addEventListener("change", () => {
+    const project = projects.get(projectSelect.value);
+    if (project) {
+      open(project());
+    }
+  });
+  const listProject = (
+    name: string,
+    projectLoadFunciton: () => Project | Promise<Project>,
+  ) => {
+    projects.set(name, projectLoadFunciton);
+    const option = document.createElement("option");
+    option.value = name;
+    option.text = name;
+    projectSelect.add(option, null);
+  };
+  document.getElementById("local-project")!.onclick = async function () {
+    const localProject = await loadLocalProject();
+    listProject(localProject.name, () => localProject);
+    projectSelect.value = localProject.name;
+    await open(localProject);
+  };
 
-    // API tests
-    if (apiTest) testApi(api);
+  // load remote projects
+  projectStatus.busy("Loading project list...");
+  if (timer) console.time("remote projects");
+  // - remote projects
+  const remoteProjects = await loadRemoteProjects();
+  remoteProjects.forEach((project) => listProject(project.name, () => project));
+  if (timer) console.timeEnd("remote projects");
 
-    // paint a first dummy frame
-    onStatus("Rendering first frame...");
-    if (timer) console.time("first frame");
-    await api.renderImage(api.srid(), api.fullExtent(), 42, 42, 1);
-    if (timer) console.timeEnd("first frame");
-
-    onReady();
-
-    const layersControlDiv = document.getElementById(
-      "layers-control",
-    ) as HTMLDivElement | null;
-    if (layersControlDiv) {
-      updateCallbacks.push(
-        layersControl(layersControlDiv, api, () => {
-          // update all demos
-          setTimeout(() => {
-            renderCallbacks.forEach((render) => render());
-          }, 0);
-        }),
+  // - github projects
+  if (timer) console.time("github projects");
+  for (const repo of GITHUB_REPOS) {
+    try {
+      const githubProjects = await loadGithubProjects(
+        repo.owner,
+        repo.repo,
+        repo.path,
+        repo.branch,
+      );
+      Object.entries(githubProjects).forEach(([name, projectLoadPromise]) => {
+        listProject((repo.prefix || "") + name, projectLoadPromise);
+      });
+    } catch (error) {
+      console.warn(
+        `Unable to load GitHub project "${repo.owner}/${repo.repo}"`,
+        error,
       );
     }
+  }
+  if (timer) console.timeEnd("github projects");
 
-    // js demo
-    const jsDemoCanvas = document.getElementById(
-      "js-demo-canvas",
-    ) as HTMLCanvasElement | null;
-    if (jsDemoCanvas) {
-      const { update, render } = jsDemo(jsDemoCanvas, api);
-      updateCallbacks.push(update);
-      renderCallbacks.push(render);
-      // ensure js demo gets refreshed when the section gets visible
-      const jsButton = document.getElementById("tab1") as HTMLInputElement;
-      jsButton.addEventListener("change", () => {
-        if (jsButton.checked) update();
-      });
-    }
+  // open first project
+  if (!(await open(remoteProjects[0]))) return;
 
-    // ol demo
-    const olDemoPreviewDiv = document.getElementById(
-      "ol-demo-preview",
-    ) as HTMLDivElement | null;
-    if (olDemoPreviewDiv) {
-      const { update, render } = olPreview(olDemoPreviewDiv, api);
-      updateCallbacks.push(update);
-      renderCallbacks.push(render);
-    }
+  // API tests
+  if (apiTest) testApi(api);
 
-    const olDemoCanvasDiv = document.getElementById(
-      "ol-demo-canvas",
-    ) as HTMLDivElement | null;
-    if (olDemoCanvasDiv) {
-      const { update, render } = olDemoCanvas(olDemoCanvasDiv, api);
-      updateCallbacks.push(update);
-      renderCallbacks.push(render);
-    }
+  // paint a first dummy frame
+  projectStatus.busy("Rendering first frame...");
+  if (timer) console.time("first frame");
+  await api.renderImage(api.srid(), api.fullExtent(), 42, 42, 1);
+  if (timer) console.timeEnd("first frame");
+  projectStatus.done(api.srid());
 
-    const olDemoXYZDiv = document.getElementById(
-      "ol-demo-xyz",
-    ) as HTMLDivElement | null;
-    if (olDemoXYZDiv) {
-      const { update, render } = olDemoXYZ(olDemoXYZDiv, api);
-      updateCallbacks.push(update);
-      renderCallbacks.push(render);
-    }
-  } catch (error) {
-    onError(error);
+  const layersControlDiv = document.getElementById(
+    "layers-control",
+  ) as HTMLDivElement | null;
+  if (layersControlDiv) {
+    updateCallbacks.push(
+      layersControl(layersControlDiv, api, () => {
+        // update all demos
+        setTimeout(() => {
+          renderCallbacks.forEach((render) => render());
+        }, 0);
+      }),
+    );
+  }
+
+  // js demo
+  const jsDemoCanvas = document.getElementById(
+    "js-demo-canvas",
+  ) as HTMLCanvasElement | null;
+  if (jsDemoCanvas) {
+    const { update, render } = jsDemo(jsDemoCanvas, api);
+    updateCallbacks.push(update);
+    renderCallbacks.push(render);
+    // ensure js demo gets refreshed when the section gets visible
+    const jsButton = document.getElementById("tab1") as HTMLInputElement;
+    jsButton.addEventListener("change", () => {
+      if (jsButton.checked) update();
+    });
+  }
+
+  // ol demo
+  const olDemoPreviewDiv = document.getElementById(
+    "ol-demo-preview",
+  ) as HTMLDivElement | null;
+  if (olDemoPreviewDiv) {
+    const { update, render } = olPreview(olDemoPreviewDiv, api);
+    updateCallbacks.push(update);
+    renderCallbacks.push(render);
+  }
+
+  const olDemoCanvasDiv = document.getElementById(
+    "ol-demo-canvas",
+  ) as HTMLDivElement | null;
+  if (olDemoCanvasDiv) {
+    const { update, render } = olDemoCanvas(olDemoCanvasDiv, api);
+    updateCallbacks.push(update);
+    renderCallbacks.push(render);
+  }
+
+  const olDemoXYZDiv = document.getElementById(
+    "ol-demo-xyz",
+  ) as HTMLDivElement | null;
+  if (olDemoXYZDiv) {
+    const { update, render } = olDemoXYZ(olDemoXYZDiv, api);
+    updateCallbacks.push(update);
+    renderCallbacks.push(render);
   }
 }
 
