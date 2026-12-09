@@ -98,6 +98,26 @@ a.source {
   font-size: medium;
 }
 
+.code pre {
+  margin: 0;
+  line-height: 125%;
+}
+
+.code .keyword {
+  color: #589632;
+  font-weight: bold;
+}
+
+.code .comment {
+  color: #888;
+}
+
+hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid #ccc;
+}
+
 #layers-control {
   position: fixed;
   bottom: 0;
