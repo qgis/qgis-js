@@ -28,6 +28,12 @@ This document describes changes between tagged qgis-js versions
 - `QgisCanvasDataSource` and `QgisJobDataSource` count as loading until their newest image is rendered: the map's `loadend` and `jobend` fired as soon as a replaced image was done
 - `QgisJobDataSource` spaces the previews of large images further apart, so they block the main thread less (new option `previewCostFactor`, 0 restores the fixed `previewTimeout`)
 - Added `refresh()` to `QgisCanvasDataSource` and `QgisJobDataSource`, which renders the view again (e.g. after a layer was toggled) while the last image stays on the map; the dev site used to replace the sources, which reset the preview to a blank map
+- Every build type compiles into its own `build/wasm/<type>` directory, the vcpkg dependencies are shared
+- The dev site offers every compiled runtime in a dropdown, selected with `?runtime=<name>`: GitHub Pages serves the Release (default) and the Dev runtime
+- `onStatus` reports the download of the runtime and of its data file as "X.XX MB of Y.YY MB"
+- `openProject()` of `@qgis-js/utils` takes a progress callback for the download of the project files
+- The dev site shows below the runtime and the project dropdown what the loading is doing, and errors in red
+
 - Breaking changes:
   - Requires a browser with JSPI: Chrome/Edge 137, Firefox 153 or Safari 27
   - `loadProject()`, `loadLayerDefinition()`, `renderLegend()` (also of `QgsLayerTreeGroup` and `QgsLayerTreeLayer`) and `QgsLayerTreeModelLegendNode.symbolImage()` return Promises
