@@ -38,6 +38,7 @@ function renderNode(
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
   checkbox.checked = node.itemVisibilityChecked;
+  checkbox.setAttribute("aria-label", `Show ${node.name}`);
   checkbox.addEventListener("change", () => {
     node.itemVisibilityChecked = checkbox.checked;
     redraw();
@@ -82,6 +83,7 @@ function renderNode(
       const filterInput = document.createElement("input");
       filterInput.type = "text";
       filterInput.placeholder = "SQL filter expression";
+      filterInput.setAttribute("aria-label", `Filter of ${node.name}`);
       filterInput.value = vectorLayer.subsetString();
       const applyFilter = () => {
         const success = vectorLayer.setSubsetString(filterInput.value);
@@ -141,6 +143,7 @@ function renderNode(
       slider.max = "100";
       slider.value = "" + mapLayer.opacity * 100;
       slider.step = "1";
+      slider.setAttribute("aria-label", `Opacity of ${node.name}`);
       slider.addEventListener("change", () => {
         mapLayer.opacity = parseInt(slider.value) / 100;
         redraw();

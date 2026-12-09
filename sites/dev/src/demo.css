@@ -450,8 +450,10 @@ header {
   max-width: 65em;
 }
 
-header h3 {
+header .tagline {
   flex-basis: 100%;
+  margin: 1em 0;
+  font-size: 1.17em;
 }
 
 .control {
