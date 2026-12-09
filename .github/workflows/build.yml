@@ -81,8 +81,12 @@ jobs:
         # included: since pnpm 12, `pnpm update --latest` only resolves
         # versions old enough to pass it (see docs/dependency-updates.md)
         run: pnpm install
-      - name: Compile qgis-js
+      - name: Compile qgis-js (Release)
         run: pnpm run compile:release
+      # the dev site offers the Dev runtime next to the Release one; this only builds qgis-js
+      # itself, the vcpkg dependencies are shared between the build types
+      - name: Compile qgis-js (Dev)
+        run: pnpm run compile:dev
       - name: Save logs on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7

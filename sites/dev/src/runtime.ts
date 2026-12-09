@@ -6,6 +6,10 @@ function formatSize(bytes: number) {
   return `${Math.round(bytes / 1024 / 1024)} MB`;
 }
 
+function formatName(name: string) {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 /**
  * Lists the compiled runtimes in the select and returns the prefix of the selected one.
  *
@@ -41,7 +45,7 @@ export async function selectRuntime(
   for (const runtime of manifest.runtimes) {
     const option = document.createElement("option");
     option.value = runtime.name;
-    option.text = `${runtime.name} (${formatSize(runtime.size)})`;
+    option.text = `${formatName(runtime.name)} (${formatSize(runtime.size)})`;
     select.add(option);
   }
   select.value = selected.name;

@@ -130,7 +130,7 @@ npm run dev
 
 Open your browser at http://localhost:5173
 
-> The dev site lists every compiled runtime (see [Build types](#build-types)) in a dropdown and selects the most recently compiled one by default. `?runtime=release` selects one explicitly.
+> The dev site lists every compiled runtime (see [Build types](#build-types)) in a dropdown and selects the most recently compiled one by default. `?runtime=release` selects one explicitly. [GitHub Pages](https://qgis.github.io/qgis-js) offers the `Release` runtime (default) and the `Dev` runtime, e.g. for testing with meaningful stack traces.
 
 ## Libraries
 
