@@ -31,6 +31,13 @@ const animationDuration = 500;
 
 const useBaseMap = true;
 
+// the demos recreate their map for each project, the old one has to release its target and its WebGL contexts
+function disposeMap(map: Map | undefined) {
+  if (!map) return;
+  map.getAllLayers().forEach((layer) => layer.dispose());
+  map.dispose();
+}
+
 export function olDemoXYZ(
   target: HTMLDivElement,
   api: QgisApi,
@@ -49,7 +56,8 @@ export function olDemoXYZ(
   };
 
   const init = () => {
-    target.innerHTML = "";
+    disposeMap(map);
+    target.classList.remove("spinner");
 
     const center = getBbox()?.center();
 
@@ -93,10 +101,10 @@ export function olDemoXYZ(
       })));
 
     map.on("loadstart", function () {
-      map!.getTargetElement().classList.add("spinner");
+      target.classList.add("spinner");
     });
     map.on("loadend", function () {
-      map!.getTargetElement().classList.remove("spinner");
+      target.classList.remove("spinner");
     });
 
     map.once("precompose", function (_event) {
@@ -146,19 +154,15 @@ export function olDemoCanvas(
   target: HTMLDivElement,
   api: QgisApi,
 ): { init: () => void; update: () => void; render: () => void } {
-  let view: View | undefined = undefined;
-  let srid: string | undefined = undefined;
   let map: Map | undefined = undefined;
-  let layer: ImageLayer<QgisCanvasDataSource> | undefined = undefined;
   let source: QgisCanvasDataSource | undefined = undefined;
 
   const init = () => {
-    target.innerHTML = "";
-
-    srid = api.srid();
+    disposeMap(map);
+    target.classList.remove("spinner");
 
     const projection = new Projection({
-      code: srid,
+      code: api.srid(),
       // TODO map unit of QgsCoordinateReferenceSystem to ol unit
       // https://api.qgis.org/api/classQgsCoordinateReferenceSystem.html#ad57c8a9222c27173c7234ca270306128
       // https://openlayers.org/en/latest/apidoc/module-ol_proj_Units.html
@@ -168,7 +172,7 @@ export function olDemoCanvas(
     const bbox = projectExtent(api);
     const center = bbox?.center();
 
-    view = new View({
+    const view = new View({
       projection,
       center: center ? [center.x, center.y] : [0, 0],
       zoom: center ? 10 : 2,
@@ -178,27 +182,23 @@ export function olDemoCanvas(
       projection,
     });
 
-    layer = new ImageLayer({
-      source,
-    });
-
     map = new Map({
       target,
       view,
       controls: defaultControls().extend([new ScaleLine(), new FullScreen()]),
-      layers: [layer],
+      layers: [new ImageLayer({ source })],
     });
 
     map.on("loadstart", function () {
-      map!.getTargetElement().classList.add("spinner");
+      target.classList.add("spinner");
     });
     map.on("loadend", function () {
-      map!.getTargetElement().classList.remove("spinner");
+      target.classList.remove("spinner");
     });
 
     map.once("precompose", function (_event) {
       if (!bbox) return;
-      view!.fit([bbox.xMinimum, bbox.yMinimum, bbox.xMaximum, bbox.yMaximum], {
+      view.fit([bbox.xMinimum, bbox.yMinimum, bbox.xMaximum, bbox.yMaximum], {
         duration: animationDuration,
       });
     });
@@ -209,17 +209,9 @@ export function olDemoCanvas(
     init();
   };
 
+  // render the view again, the map keeps the last image until the new one is ready
   const render = () => {
-    setTimeout(() => {
-      // recreate the source to force reload the image in the layer
-      source = new QgisCanvasDataSource(api, {
-        projection: new Projection({
-          code: srid!,
-          units: "m",
-        }),
-      });
-      layer?.setSource(source);
-    }, 0);
+    source?.refresh();
   };
 
   init();
@@ -235,10 +227,7 @@ export function olPreview(
   target: HTMLDivElement,
   api: QgisApi,
 ): { init: () => void; update: () => void; render: () => void } {
-  let view: View | undefined = undefined;
-  let srid: string | undefined = undefined;
   let map: Map | undefined = undefined;
-  let layer: ImageLayer<QgisJobDataSource> | undefined = undefined;
   let source: QgisJobDataSource | undefined = undefined;
 
   const inputPreview = document.getElementById(
@@ -251,13 +240,18 @@ export function olPreview(
     "previewOverlay",
   ) as HTMLInputElement;
 
-  const init = () => {
-    target.innerHTML = "";
+  const showSpinner = () => target.classList.add("spinner");
+  const hideSpinner = () => target.classList.remove("spinner");
 
-    srid = api.srid();
+  const init = () => {
+    // the jobs of the previous source must neither keep rendering nor report into the new map
+    source?.killPendingJobs();
+    disposeMap(map);
+    source?.dispose();
+    hideSpinner();
 
     const projection = new Projection({
-      code: srid,
+      code: api.srid(),
       // TODO map unit of QgsCoordinateReferenceSystem to ol unit
       // https://api.qgis.org/api/classQgsCoordinateReferenceSystem.html#ad57c8a9222c27173c7234ca270306128
       // https://openlayers.org/en/latest/apidoc/module-ol_proj_Units.html
@@ -267,7 +261,7 @@ export function olPreview(
     const bbox = projectExtent(api);
     const center = bbox?.center();
 
-    view = new View({
+    const view = new View({
       projection,
       center: center ? [center.x, center.y] : [0, 0],
       zoom: center ? 10 : 2,
@@ -279,30 +273,19 @@ export function olPreview(
       previewOverlay: inputOverlay?.checked,
       projection,
     });
-
-    layer = new ImageLayer({
-      source,
-    });
+    source.addEventListener("jobstart", showSpinner);
+    source.addEventListener("jobend", hideSpinner);
 
     map = new Map({
       target,
       view,
       controls: defaultControls().extend([new ScaleLine(), new FullScreen()]),
-      layers: [layer],
-    });
-
-    // @ts-ignore
-    source.on("jobstart", function () {
-      map!.getTargetElement().classList.add("spinner");
-    });
-    // @ts-ignore
-    source.on("jobend", function () {
-      map!.getTargetElement().classList.remove("spinner");
+      layers: [new ImageLayer({ source })],
     });
 
     map.once("precompose", function (_event) {
       if (!bbox) return;
-      view!.fit([bbox.xMinimum, bbox.yMinimum, bbox.xMaximum, bbox.yMaximum], {
+      view.fit([bbox.xMinimum, bbox.yMinimum, bbox.xMaximum, bbox.yMaximum], {
         duration: animationDuration,
       });
     });
@@ -310,9 +293,6 @@ export function olPreview(
 
   // recreate the entire map on each update to get new projections working
   const update = () => {
-    if (source) {
-      source.killPendingJobs();
-    }
     init();
   };
 
@@ -320,29 +300,9 @@ export function olPreview(
   inputTimeout?.addEventListener("change", () => update());
   inputOverlay?.addEventListener("change", () => update());
 
+  // render the view again, the last complete image stays as preview overlay until the job is done
   const render = () => {
-    setTimeout(() => {
-      // recreate the source to force reload the image in the layer
-      source = new QgisJobDataSource(api, {
-        preview: inputPreview?.checked,
-        previewTimeout: inputTimeout?.valueAsNumber,
-        previewOverlay: inputOverlay?.checked,
-        projection: new Projection({
-          code: srid!,
-          units: "m",
-        }),
-      });
-      layer?.setSource(source);
-
-      // @ts-ignore
-      source.on("jobstart", function () {
-        map!.getTargetElement().classList.add("spinner");
-      });
-      // @ts-ignore
-      source.on("jobend", function () {
-        map!.getTargetElement().classList.remove("spinner");
-      });
-    }, 0);
+    source?.refresh();
   };
 
   init();

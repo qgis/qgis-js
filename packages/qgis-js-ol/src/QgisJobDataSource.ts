@@ -243,6 +243,16 @@ export class QgisJobDataSource extends ImageSource {
         : true;
   }
 
+  /**
+   * Cancels the running job and drops the cached image, so that the next frame starts a new job.
+   * The last complete image is kept as preview overlay.
+   */
+  override refresh() {
+    this.killPendingJobs();
+    this.image = null;
+    super.refresh();
+  }
+
   // OL keeps listening to an image that a newer one replaced: once the old image has loaded, the
   // source would no longer count as loading (and the map would fire loadend) while the new one
   // still loads
