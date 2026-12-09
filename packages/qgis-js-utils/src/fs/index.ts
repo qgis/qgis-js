@@ -3,6 +3,7 @@ import type { EmscriptenFS } from "qgis-js";
 import { Folder } from "./FileSystem";
 
 import { PROJECTS_UPLOAD_DIR, Project } from "./Project";
+import type { ProgressCallback } from "./download";
 import { LocalEntries, LocalProject, openLocalDirectory } from "./LocalProject";
 import { RemoteProject } from "./RemoteProject";
 import {
@@ -22,7 +23,10 @@ export function useProjects(
     fs.mkdir(projectUploadDirs.slice(0, i + 1).join("/"));
   }
 
-  const openProject = async (project: Project | Promise<Project>) => {
+  const openProject = async (
+    project: Project | Promise<Project>,
+    onProgress?: ProgressCallback,
+  ) => {
     if (!project) {
       return;
     } else {
@@ -34,7 +38,7 @@ export function useProjects(
         throw new Error(`Project "${project.name}" is not valid`);
       }
       if (!project.isProjectUploaded()) {
-        await project.uploadProject();
+        await project.uploadProject(onProgress);
       }
       await loadProject(project);
     }

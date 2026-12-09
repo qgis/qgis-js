@@ -1,6 +1,7 @@
 import type { EmscriptenFS } from "qgis-js";
 
 import { Project, PROJECTS_UPLOAD_DIR } from "./Project";
+import type { ProgressCallback } from "./download";
 
 import {
   directoryOpen,
@@ -45,15 +46,17 @@ export class LocalProject extends Project {
     return this.entries.map((e) => e.webkitRelativePath);
   }
 
-  async uploadProject(): Promise<void> {
-    // ensure directories exist
+  async uploadProject(onProgress?: ProgressCallback): Promise<void> {
     this.ensureDirectories();
-    // write files to the runtime FS
+    const total = this.entries.reduce((size, file) => size + file.size, 0);
+    let loaded = 0;
     for (const file of this.entries) {
       this.FS.writeFile(
         PROJECTS_UPLOAD_DIR + "/" + file.webkitRelativePath,
         new Uint8Array(await file.arrayBuffer()),
       );
+      loaded += file.size;
+      onProgress?.(loaded, total);
     }
   }
 }

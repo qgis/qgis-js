@@ -1,6 +1,7 @@
 import type { EmscriptenFS } from "qgis-js";
 
-import { Project, PROJECTS_UPLOAD_DIR } from "./Project";
+import { Project } from "./Project";
+import type { ProgressCallback } from "./download";
 
 import { Folder, flatFolders, flatFiles } from "./FileSystem";
 
@@ -174,30 +175,12 @@ export class GithubProject extends Project {
     return flatFiles(this.folder.entries, this.path);
   }
 
-  async uploadProject() {
-    // prepare to download all files in parallel
-    const downloads = Object.fromEntries(
-      this.getFiles().map((file) => {
-        return [
-          file,
-          new Promise<ArrayBuffer>(async (resolve, _reject) => {
-            // note that we don't use fetchGithubFileContent here because of the GitHub API rate limits
-            // instead we use the raw.githubusercontent.com URL directly
-            const url = `https://raw.githubusercontent.com/${this.owner}/${this.repo}/${this.branch}/${file}`;
-            const response = await fetch(url);
-            resolve(response.arrayBuffer());
-          }),
-        ];
-      }),
+  async uploadProject(onProgress?: ProgressCallback) {
+    // raw.githubusercontent.com is not subject to the GitHub API rate limits
+    await this.downloadProject(
+      (file) =>
+        `https://raw.githubusercontent.com/${this.owner}/${this.repo}/${this.branch}/${file}`,
+      onProgress,
     );
-    // wait for all the responses
-    await Promise.all([Object.values(downloads)]);
-    // ensure directories exist
-    this.ensureDirectories();
-    // write files to the runtime FS
-    for (const file of this.getFiles()) {
-      const data = new Uint8Array(await downloads[file]);
-      this.FS.writeFile(PROJECTS_UPLOAD_DIR + "/" + file, data);
-    }
   }
 }

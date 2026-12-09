@@ -1,6 +1,7 @@
 import type { EmscriptenFS } from "qgis-js";
 
-import { Project, PROJECTS_UPLOAD_DIR } from "./Project";
+import { Project } from "./Project";
+import type { ProgressCallback } from "./download";
 
 import { Folder, flatFolders, flatFiles } from "./FileSystem";
 
@@ -30,31 +31,10 @@ export class RemoteProject extends Project {
     return flatFiles(this.folder.entries, this.path);
   }
 
-  async uploadProject() {
-    // download all files in parallel
-    const downloads = Object.fromEntries(
-      this.getFiles().map((file) => {
-        return [
-          file,
-          new Promise<ArrayBuffer>((resolve, _reject) => {
-            const remoteUrl = new URL(`${this.baseUrl.href}/${file}`);
-            fetch(remoteUrl).then((response) =>
-              response.arrayBuffer().then((buffer) => {
-                resolve(buffer);
-              }),
-            );
-          }),
-        ];
-      }),
+  async uploadProject(onProgress?: ProgressCallback) {
+    await this.downloadProject(
+      (file) => `${this.baseUrl.href}/${file}`,
+      onProgress,
     );
-    // wait for all responses
-    await Promise.all([Object.values(downloads)]);
-    // ensure directories exist
-    this.ensureDirectories();
-    // write files to the runtime FS
-    for (const file of this.getFiles()) {
-      const data = new Uint8Array(await downloads[file]);
-      this.FS.writeFile(PROJECTS_UPLOAD_DIR + "/" + file, data);
-    }
   }
 }
