@@ -35,6 +35,14 @@ const {
 });
 ```
 
+`openProject` downloads the files of a project into the file system of the runtime before it is loaded. An optional callback reports the progress in bytes (the total is `0` if it is unknown):
+
+```js
+await openProject(project, (loaded, total) => {
+  console.log(`${loaded} of ${total} bytes`);
+});
+```
+
 The following project sources are supported:
 
 #### LocalProject

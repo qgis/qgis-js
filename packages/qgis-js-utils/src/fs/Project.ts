@@ -1,5 +1,8 @@
 import type { EmscriptenFS } from "qgis-js";
 
+import { downloadFiles } from "./download";
+import type { ProgressCallback } from "./download";
+
 export type ProjectType = "Remote" | "Local" | "Github";
 
 export const PROJECTS_UPLOAD_DIR = "/upload/projects";
@@ -17,7 +20,7 @@ export abstract class Project {
   abstract getDirectories(): string[];
   abstract getFiles(): string[];
 
-  abstract uploadProject(): Promise<void>;
+  abstract uploadProject(onProgress?: ProgressCallback): Promise<void>;
 
   isValid(): boolean {
     return this.getFiles().length > 0 && this.getProjectFile() !== undefined;
@@ -58,5 +61,23 @@ export abstract class Project {
 
   isProjectUploaded() {
     return this.FS.readdir(PROJECTS_UPLOAD_DIR).includes(this.name);
+  }
+
+  /**
+   * Downloads the files of the project into the runtime FS.
+   *
+   * @param fileUrl - Maps a file of the project to its URL
+   * @param onProgress - Reports the download progress
+   */
+  protected async downloadProject(
+    fileUrl: (file: string) => string,
+    onProgress?: ProgressCallback,
+  ) {
+    const files = this.getFiles();
+    const contents = await downloadFiles(files.map(fileUrl), onProgress);
+    this.ensureDirectories();
+    files.forEach((file, i) => {
+      this.FS.writeFile(PROJECTS_UPLOAD_DIR + "/" + file, contents[i]);
+    });
   }
 }
