@@ -117,17 +117,11 @@ to compile.
   actions are pinned to a release tag where one exists;
   `pierotofy/set-swap-space` is pinned to a `master` commit SHA, since its only
   tag (v1.0, 2021) predates a fix the workflow relies on.
-- **vcpkg overlay ports other than `qgis`** (`json-c`, `libspatialindex`,
-  `gdal`, `libspatialite`, `qtbase` in `build/vcpkg-ports/`) are independently
+- **vcpkg overlay ports other than `qgis`** (`libspatialindex`, `gdal`,
+  `libspatialite`, `qtbase` in `build/vcpkg-ports/`) are independently
   version-pinned C++ dependencies, not npm packages, so `pnpm update` doesn't
   touch them and they aren't in `engines.json` either. A vcpkg update leaves
   them at their old version. The pins are deliberate, not staleness:
-  - `json-c` carries the `-DBUILD_APPS=OFF` workaround for the emsdk 5.0.7
-    `-Werror` break, see [engine-updates.md](engine-updates.md) — though
-    vcpkg's registry has since moved to json-c 0.19, which appears to have
-    fixed the underlying issue upstream (the `strict_mode` variable the
-    warning flagged as unused is now actually read); worth dropping the
-    overlay once that's confirmed with a real compile.
   - `libspatialindex` is held below vcpkg's registry version (2.1+) because
     QGIS's own `CMakeLists.txt` hard-rejects it (`Cannot build QGIS using
 libspatialindex >= 2.1`, see

@@ -131,8 +131,9 @@ A newer emsdk ships a newer Clang with added warnings. emsdk 5.0.7 added
 `-Wunused-but-set-global`, which made json-c's `-Werror` sample apps fail to
 compile (`apps/json_parse.c`). These breaks surface only in the **full
 compile**, not in `check`/`apply`, and are fixed with an **overlay port** in
-`build/vcpkg-ports/` (here: a `json-c` overlay passing `-DBUILD_APPS=OFF`) —
-never by patching the vcpkg submodule.
+`build/vcpkg-ports/` (here: a `json-c` overlay passing `-DBUILD_APPS=OFF`,
+dropped again once vcpkg shipped json-c 0.19, which fixes the warning) — never
+by patching the vcpkg submodule.
 
 ### npm package version vs. engines
 
