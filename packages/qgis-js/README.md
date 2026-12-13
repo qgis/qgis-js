@@ -56,16 +56,16 @@ console.log(center.x, center.y);
 
 <!--NOTE: this can be generated with "./qgis-js.ts size -o markdown"-->
 
-The size of the package is **`77.64 MB`** (uncompressed) or `18.8 MB` Brotli compressed (76% space saving) / `22.12 MB` Gzip compressed (72% space saving)
+The size of the package is **`82.29 MB`** (uncompressed) or `20.09 MB` Brotli compressed (76% space saving) / `23.59 MB` Gzip compressed (71% space saving)
 
 It consists of the following files:
 
-| File name                  | Size (uncompressed) | Size (Brotli compressed)      | Size (Gzip compressed)       |
-| -------------------------- | ------------------- | ----------------------------- | ---------------------------- |
-| `qgis.js`                  | `7.4 kB`            | `2.72 kB` (63% space saving)  | `2.83 kB` (62% space saving) |
-| `assets/wasm/qgis-js.js`   | `297.26 kB`         | `63.96 kB` (78% space saving) | `68.1 kB` (77% space saving) |
-| `assets/wasm/qgis-js.data` | `13.98 MB`          | `2.04 MB` (85% space saving)  | `2.66 MB` (81% space saving) |
-| `assets/wasm/qgis-js.wasm` | `63.36 MB`          | `16.7 MB` (74% space saving)  | `19.4 MB` (69% space saving) |
+| File name                  | Size (uncompressed) | Size (Brotli compressed)      | Size (Gzip compressed)        |
+| -------------------------- | ------------------- | ----------------------------- | ----------------------------- |
+| `qgis.js`                  | `9.81 kB`           | `3.62 kB` (63% space saving)  | `3.75 kB` (62% space saving)  |
+| `assets/wasm/qgis-js.js`   | `327.37 kB`         | `67.84 kB` (79% space saving) | `72.79 kB` (78% space saving) |
+| `assets/wasm/qgis-js.data` | `14.31 MB`          | `2.08 MB` (85% space saving)  | `2.72 MB` (81% space saving)  |
+| `assets/wasm/qgis-js.wasm` | `67.65 MB`          | `17.94 MB` (73% space saving) | `20.79 MB` (69% space saving) |
 
 ### Libraries
 

@@ -229,7 +229,7 @@ importers:
   docs/examples/qgis-js-example-api:
     dependencies:
       qgis-js:
-        specifier: 4.2.3
+        specifier: 4.4.0
         version: link:../../../packages/qgis-js
     devDependencies:
       vite:
@@ -239,13 +239,13 @@ importers:
   docs/examples/qgis-js-example-digitize:
     dependencies:
       '@qgis-js/ol':
-        specifier: 4.2.3
+        specifier: 4.4.0
         version: link:../../../packages/qgis-js-ol
       ol:
         specifier: ^10.11.0
         version: 10.11.0
       qgis-js:
-        specifier: 4.2.3
+        specifier: 4.4.0
         version: link:../../../packages/qgis-js
     devDependencies:
       vite:
@@ -258,13 +258,13 @@ importers:
   docs/examples/qgis-js-example-features:
     dependencies:
       '@qgis-js/ol':
-        specifier: 4.2.3
+        specifier: 4.4.0
         version: link:../../../packages/qgis-js-ol
       ol:
         specifier: ^10.11.0
         version: 10.11.0
       qgis-js:
-        specifier: 4.2.3
+        specifier: 4.4.0
         version: link:../../../packages/qgis-js
     devDependencies:
       vite:
@@ -277,13 +277,13 @@ importers:
   docs/examples/qgis-js-example-ol:
     dependencies:
       '@qgis-js/ol':
-        specifier: 4.2.3
+        specifier: 4.4.0
         version: link:../../../packages/qgis-js-ol
       ol:
         specifier: ^10.11.0
         version: 10.11.0
       qgis-js:
-        specifier: 4.2.3
+        specifier: 4.4.0
         version: link:../../../packages/qgis-js
     devDependencies:
       vite:
